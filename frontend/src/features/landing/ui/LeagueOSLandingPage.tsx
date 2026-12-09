@@ -1,984 +1,437 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import heroDashboardImg from '@/assets/marketing/hero_dashboard.jpg';
-import { 
-    Zap, 
-    Shield, 
-    Trophy, 
-    Sparkles, 
-    CheckCircle2, 
-    XCircle, 
-    BarChart3, 
-    Clock, 
-    Bot, 
-    ArrowRight, 
-    MessageSquare, 
-    Sliders, 
-    Users, 
-    Award, 
-    TrendingUp, 
-    ShoppingBag, 
-    Play, 
-    QrCode, 
-    Share2, 
-    Calendar, 
-    Instagram, 
-    Facebook 
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import {
+    ArrowRight,
+    BadgeCheck,
+    CalendarDays,
+    Check,
+    ChevronDown,
+    FileCheck2,
+    Menu,
+    MessageCircle,
+    ScanLine,
+    ShieldCheck,
+    Sparkles,
+    Trophy,
+    X,
 } from 'lucide-react';
+import heroDashboardImg from '@/assets/marketing/hero_dashboard.jpg';
+
+const WHATSAPP_NUMBER = '527221372365';
+
+const leagues = [
+    {
+        name: 'Nuestro Deporte',
+        detail: 'Categorías Libre y Femenil',
+        logo: '/nuestro_deporte_logo.png',
+        url: 'https://www.nuestrodeporte.com/',
+    },
+    {
+        name: 'San Lucas',
+        detail: 'Torneo dominical',
+        logo: '/san_lucas_logo.png',
+        url: 'https://league-os-weld.vercel.app/ligaSanLucas',
+    },
+    {
+        name: 'Municipal Metepec',
+        detail: 'Tres fuerzas en una misma liga',
+        logo: '/ligaMunicipalMetepec.png',
+        url: 'https://league-os-weld.vercel.app/ligaMetepec',
+    },
+];
+
+function Brand() {
+    return (
+        <span className="text-xl font-black tracking-[-0.04em] text-white">
+            League<span className="text-cyan-300">OS</span>
+        </span>
+    );
+}
+
+function ProductWindow({ children, label }: { children: React.ReactNode; label: string }) {
+    return (
+        <div className="overflow-hidden rounded-[1.75rem] border border-white/15 bg-[#0b1220]/95 shadow-[0_40px_100px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+                <div className="flex gap-1.5" aria-hidden="true">
+                    <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
+                </div>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">{label}</span>
+                <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399]" aria-label="En línea" />
+            </div>
+            {children}
+        </div>
+    );
+}
+
+function RegistrationDemo() {
+    const reduceMotion = useReducedMotion();
+    return (
+        <ProductWindow label="Registro de jugador">
+            <div className="grid gap-6 p-5 sm:grid-cols-[0.85fr_1.15fr] sm:p-7">
+                <div className="relative flex min-h-56 items-center justify-center overflow-hidden rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-cyan-950/70 to-slate-950">
+                    <div className="absolute inset-5 rounded-xl border border-dashed border-cyan-300/30" />
+                    <div className="relative w-44 rounded-xl border border-white/15 bg-slate-100 p-3 text-slate-900 shadow-2xl">
+                        <div className="mb-3 flex items-center gap-3">
+                            <div className="flex h-12 w-10 items-center justify-center rounded bg-slate-300 text-[9px] font-bold text-slate-600">FOTO</div>
+                            <div className="space-y-1.5">
+                                <div className="h-1.5 w-24 rounded bg-slate-400" />
+                                <div className="h-1.5 w-16 rounded bg-slate-300" />
+                                <div className="h-1.5 w-20 rounded bg-slate-300" />
+                            </div>
+                        </div>
+                        <div className="space-y-1.5">
+                            <div className="h-1.5 w-full rounded bg-slate-300" />
+                            <div className="h-1.5 w-4/5 rounded bg-slate-300" />
+                        </div>
+                    </div>
+                    <motion.div
+                        aria-hidden="true"
+                        className="absolute inset-x-8 h-0.5 bg-cyan-300 shadow-[0_0_18px_#67e8f9]"
+                        animate={reduceMotion ? { y: 0 } : { y: [-72, 72, -72] }}
+                        transition={reduceMotion ? { duration: 0 } : { duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+                    />
+                    <span className="absolute bottom-4 inline-flex items-center gap-1.5 rounded-full bg-slate-950/90 px-3 py-1.5 text-[11px] font-semibold text-cyan-200">
+                        <ScanLine className="h-3.5 w-3.5" /> Leyendo INE
+                    </span>
+                </div>
+                <div className="flex flex-col justify-center">
+                    <span className="mb-4 inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+                        <BadgeCheck className="h-4 w-4" /> Identidad validada
+                    </span>
+                    <dl className="space-y-4 text-sm">
+                        <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-3">
+                            <dt className="text-slate-400">Jugador</dt><dd className="font-semibold text-white">Carlos Ruiz</dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-3">
+                            <dt className="text-slate-400">CURP</dt><dd className="font-semibold text-white">Verificada</dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-3">
+                            <dt className="text-slate-400">Equipo</dt><dd className="font-semibold text-white">Galácticos FC</dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-4">
+                            <dt className="text-slate-400">Dorsal</dt><dd className="font-semibold text-white">#10</dd>
+                        </div>
+                    </dl>
+                    <div className="mt-5 flex items-center gap-2 text-xs font-medium text-emerald-300">
+                        <Check className="h-4 w-4" /> Listo para formar parte de la plantilla
+                    </div>
+                </div>
+            </div>
+        </ProductWindow>
+    );
+}
+
+function MatchDemo() {
+    return (
+        <ProductWindow label="Cédula y resultado">
+            <div className="p-5 sm:p-7">
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-center">
+                    <div><p className="text-xs text-slate-400">LOCAL</p><p className="mt-1 text-sm font-bold text-white sm:text-base">GALÁCTICOS FC</p></div>
+                    <div><p className="text-4xl font-black tracking-tight text-white sm:text-5xl">3–2</p><p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-emerald-300">Finalizado</p></div>
+                    <div><p className="text-xs text-slate-400">VISITA</p><p className="mt-1 text-sm font-bold text-white sm:text-base">REAL SAN LUCAS</p></div>
+                </div>
+                <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                    {[
+                        ['Goleo', 'Carlos Ruiz · 2 goles'],
+                        ['Disciplina', 'Tarjetas registradas'],
+                        ['Respaldo', 'Cédula fotografiada'],
+                    ].map(([title, text]) => (
+                        <div key={title} className="rounded-xl border border-white/10 bg-slate-950/60 p-4">
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{title}</p>
+                            <p className="mt-2 text-xs font-medium text-slate-200">{text}</p>
+                        </div>
+                    ))}
+                </div>
+                <div className="mt-5 flex items-center justify-between rounded-xl bg-emerald-400/10 px-4 py-3 text-xs font-semibold text-emerald-200">
+                    <span className="flex items-center gap-2"><Trophy className="h-4 w-4" /> Tabla actualizada</span>
+                    <span>+3 puntos</span>
+                </div>
+            </div>
+        </ProductWindow>
+    );
+}
+
+function StoryStep({
+    number,
+    eyebrow,
+    title,
+    description,
+    children,
+    reverse = false,
+}: {
+    number: string;
+    eyebrow: string;
+    title: React.ReactNode;
+    description: string;
+    children: React.ReactNode;
+    reverse?: boolean;
+}) {
+    const reduceMotion = useReducedMotion();
+    return (
+        <section className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:py-32">
+            <motion.div
+                initial={reduceMotion ? false : { opacity: 0, y: 32 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.35 }}
+                transition={{ duration: 0.65 }}
+                className={reverse ? 'lg:order-2' : ''}
+            >
+                <span className="text-xs font-bold uppercase tracking-[0.22em] text-cyan-300">{number} · {eyebrow}</span>
+                <h2 className="mt-5 max-w-xl text-4xl font-black leading-[1.04] tracking-[-0.045em] text-white sm:text-5xl lg:text-6xl">{title}</h2>
+                <p className="mt-6 max-w-lg text-base leading-7 text-slate-400 sm:text-lg">{description}</p>
+            </motion.div>
+            <motion.div
+                initial={reduceMotion ? false : { opacity: 0, y: 40, scale: 0.98 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.7, delay: 0.1 }}
+                className={reverse ? 'lg:order-1' : ''}
+            >
+                {children}
+            </motion.div>
+        </section>
+    );
+}
 
 export const LeagueOSLandingPage: React.FC = () => {
-    // ROI Calculator State
-    const [numTeams, setNumTeams] = useState<number>(24);
-    const [matchesPerWeek, setMatchesPerWeek] = useState<number>(12);
+    const reduceMotion = useReducedMotion();
+    const heroRef = useRef<HTMLElement | null>(null);
+    const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
+    const heroImageY = useTransform(scrollYProgress, [0, 1], ['0%', reduceMotion ? '0%' : '16%']);
+    const heroContentY = useTransform(scrollYProgress, [0, 1], ['0%', reduceMotion ? '0%' : '28%']);
+    const heroOpacity = useTransform(scrollYProgress, [0, 0.85], [1, reduceMotion ? 1 : 0.2]);
 
-    // Active Feature Tab
-    const [activeSportTab, setActiveSportTab] = useState<'f7' | 'rapido' | 'f11' | 'personalizado'>('f7');
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [name, setName] = useState('');
+    const [league, setLeague] = useState('');
+    const [teams, setTeams] = useState('20');
+    const [contact, setContact] = useState('');
 
-    // Contact Form / WhatsApp State
-    const [leagueNameInput, setLeagueNameInput] = useState('');
-    const [contactNameInput, setContactNameInput] = useState('');
-    const [sportTypeInput, setSportTypeInput] = useState('Fútbol 7');
-    const [teamsCountInput, setTeamsCountInput] = useState('20');
-    const [cityInput, setCityInput] = useState('');
-
-    // Calculated ROI
-    const hoursSavedMonth = Math.round((numTeams * 1.5) + (matchesPerWeek * 2.2));
-    const messagesAvoided = Math.round((numTeams * 18) + (matchesPerWeek * 12));
-
-    const handleWhatsAppSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        let text = `Hola LeagueOS! ⚽ Me interesa digitalizar mi liga deportiva y agendar una demo interactiva.`;
-        
-        const details: string[] = [];
-        if (contactNameInput.trim()) details.push(`*Contacto:* ${contactNameInput.trim()}`);
-        if (leagueNameInput.trim()) details.push(`*Liga:* ${leagueNameInput.trim()}`);
-        if (cityInput.trim()) details.push(`*Ciudad:* ${cityInput.trim()}`);
-        if (sportTypeInput.trim()) details.push(`*Deporte:* ${sportTypeInput.trim()}`);
-        if (teamsCountInput.trim()) details.push(`*Equipos aprox:* ${teamsCountInput.trim()}`);
-        
-        if (details.length > 0) {
-            text += `%0A%0A` + details.join('%0A');
-        }
-        
-        window.open(`https://wa.me/527221372365?text=${text}`, '_blank');
+    const handleSubmit = (event: React.FormEvent) => {
+        event.preventDefault();
+        const message = [
+            'Hola LeagueOS, quiero agendar una demostración.',
+            '',
+            `Nombre: ${name.trim()}`,
+            `Liga: ${league.trim()}`,
+            `Equipos aproximados: ${teams}`,
+            `Contacto: ${contact.trim()}`,
+        ].join('\n');
+        window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
     };
 
     return (
-        <div className="min-h-screen bg-[#060913] text-slate-100 font-sans selection:bg-blue-500 selection:text-white relative overflow-x-hidden">
-            
-            {/* Top Glowing Ambient Accents */}
-            <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[450px] bg-gradient-to-b from-blue-600/15 via-indigo-600/5 to-transparent blur-[140px] pointer-events-none z-0" />
-            <div className="fixed top-[40%] right-[-10%] w-[500px] h-[500px] bg-emerald-500/10 blur-[160px] pointer-events-none z-0" />
-            <div className="fixed bottom-[10%] left-[-10%] w-[600px] h-[600px] bg-blue-600/10 blur-[180px] pointer-events-none z-0" />
-
-            {/* ========================================================================= */}
-            {/* 1. TOP STICKY NAVBAR */}
-            {/* ========================================================================= */}
-            <header className="sticky top-0 z-50 backdrop-blur-xl bg-[#060913]/90 border-b border-white/10 transition-all duration-300">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-6">
-                    
-                    {/* Brand Logotype (Only typography matching the official logo) */}
-                    <div className="flex items-center shrink-0 mr-4 lg:mr-8">
-                        <Link to="/leagueos" className="relative group flex items-center">
-                            <span className="text-2xl sm:text-3xl font-black font-['Orbitron',sans-serif] tracking-wider text-white whitespace-nowrap group-hover:scale-105 transition-all duration-300">
-                                League<span className="text-[#00e5ff] drop-shadow-[0_0_12px_rgba(0,229,255,0.65)]">OS</span>
-                            </span>
-                        </Link>
-                    </div>
-
-                    {/* Navigation Desktop Links */}
-                    <nav className="hidden lg:flex items-center gap-6 xl:gap-8 text-sm font-semibold text-slate-300 whitespace-nowrap">
-                        <a href="#problemas-solucion" className="hover:text-blue-400 transition-colors whitespace-nowrap">Soluciones</a>
-                        <a href="#estadisticas" className="hover:text-blue-400 transition-colors whitespace-nowrap">Estadísticas</a>
-                        <a href="#inteligencia-artificial" className="hover:text-blue-400 transition-colors flex items-center gap-1.5 whitespace-nowrap">
-                            <Sparkles className="w-4 h-4 text-emerald-400" /> Suite IA
-                        </a>
-                        <a href="#ahorro-roi" className="hover:text-blue-400 transition-colors whitespace-nowrap">Calculadora ROI</a>
-                        <a href="#clientes" className="hover:text-blue-400 transition-colors whitespace-nowrap">Ligas Activas</a>
+        <div className="min-h-screen overflow-x-clip bg-[#05070d] font-sans text-white selection:bg-cyan-300 selection:text-slate-950">
+            <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#05070d]/80 backdrop-blur-2xl">
+                <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
+                    <Link to="/landing" aria-label="LeagueOS, inicio"><Brand /></Link>
+                    <nav className="hidden items-center gap-8 text-sm font-medium text-slate-300 md:flex" aria-label="Navegación principal">
+                        <a className="transition hover:text-white" href="#historia">Cómo funciona</a>
+                        <a className="transition hover:text-white" href="#ligas">Ligas activas</a>
+                        <Link className="transition hover:text-white" to="/login">Ingresar</Link>
                     </nav>
-
-                    {/* Action Buttons (Separated with border & margin) */}
-                    <div className="flex items-center gap-3.5 pl-6 border-l border-white/10 shrink-0 ml-auto lg:ml-4">
-                        <Link 
-                            to="/login" 
-                            className="hidden sm:inline-flex px-4 py-2 text-sm font-bold text-slate-200 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl border border-white/10 transition-all duration-200 whitespace-nowrap"
-                        >
-                            Ingresar
-                        </Link>
-                        <a 
-                            href="#contacto"
-                            className="px-5 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 rounded-xl shadow-lg shadow-blue-600/30 hover:shadow-blue-600/50 hover:scale-[1.02] active:scale-95 transition-all duration-200 flex items-center gap-2 whitespace-nowrap"
-                        >
-                            <Zap className="w-4 h-4 fill-white" />
-                            <span>Digitaliza tu Liga</span>
-                        </a>
-                    </div>
+                    <a href="#demo" className="hidden rounded-full bg-white px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-cyan-200 md:inline-flex">Agendar demo</a>
+                    <button
+                        type="button"
+                        className="flex h-11 w-11 items-center justify-center rounded-full text-white md:hidden"
+                        onClick={() => setMenuOpen((value) => !value)}
+                        aria-expanded={menuOpen}
+                        aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
+                    >
+                        {menuOpen ? <X /> : <Menu />}
+                    </button>
                 </div>
+                {menuOpen && (
+                    <nav className="space-y-1 border-t border-white/10 bg-[#05070d] px-5 py-4 md:hidden" aria-label="Navegación móvil">
+                        <a onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-3 text-slate-200" href="#historia">Cómo funciona</a>
+                        <a onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-3 text-slate-200" href="#ligas">Ligas activas</a>
+                        <Link className="block rounded-xl px-3 py-3 text-slate-200" to="/login">Ingresar</Link>
+                        <a onClick={() => setMenuOpen(false)} className="mt-2 block rounded-xl bg-white px-3 py-3 text-center font-bold text-slate-950" href="#demo">Agendar demo</a>
+                    </nav>
+                )}
             </header>
 
-            {/* ========================================================================= */}
-            {/* 2. HERO SECTION */}
-            {/* ========================================================================= */}
-            <section className="relative pt-10 pb-20 lg:pt-16 lg:pb-32 overflow-hidden">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                    
-                    {/* Hero LeagueOS Emblem & Badge */}
-                    <div className="flex flex-col items-center justify-center mb-6 space-y-4">
-                        {/* Imposing Floating Emblem with Radiant Halo (Sin marco ni recuadro) */}
-                        <div className="relative group cursor-pointer flex items-center justify-center">
-                            {/* Radiant Glow Halo */}
-                            <div className="absolute w-64 h-64 sm:w-80 sm:h-80 bg-gradient-to-tr from-blue-600/60 via-indigo-500/40 to-emerald-400/30 rounded-full blur-3xl opacity-80 group-hover:opacity-100 transition-all duration-700 pointer-events-none animate-pulse" />
-                            
-                            {/* Shield Logo directly without any box, large & imposing */}
-                            <img 
-                                src="/league_logo_transparent.png" 
-                                alt="Escudo Oficial LeagueOS" 
-                                className="relative w-48 h-48 sm:w-60 sm:h-60 md:w-72 md:h-72 object-contain filter drop-shadow-[0_0_60px_rgba(37,99,235,0.7)] hover:scale-105 transition-all duration-500"
-                            />
+            <main>
+                <section ref={heroRef} className="relative flex min-h-[100svh] items-center overflow-hidden pb-20 pt-28">
+                    <motion.div style={{ y: heroImageY }} className="absolute inset-0" aria-hidden="true">
+                        <img src={heroDashboardImg} alt="" className="h-full w-full object-cover object-center opacity-55" />
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(5,7,13,0.12),rgba(5,7,13,0.9)_78%)]" />
+                        <div className="absolute inset-0 bg-gradient-to-b from-[#05070d]/40 via-transparent to-[#05070d]" />
+                    </motion.div>
+                    <motion.div style={{ y: heroContentY, opacity: heroOpacity }} className="relative z-10 mx-auto w-full max-w-5xl px-5 text-center sm:px-8">
+                        <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/30 px-4 py-2 text-xs font-semibold text-slate-200 backdrop-blur-xl">
+                            <Sparkles className="h-3.5 w-3.5 text-cyan-300" /> El sistema operativo de tu liga
                         </div>
-
-                        {/* Badge Callout */}
-                        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs sm:text-sm font-bold backdrop-blur-md">
-                            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                            <span>Potenciando ligas deportivas de alto rendimiento con IA</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                        </div>
-                    </div>
-
-                    {/* Main Headline */}
-                    <div className="text-center max-w-4xl mx-auto space-y-6">
-                        <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black text-white tracking-tight leading-[1.08] uppercase">
-                            El Sistema Operativo que <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-300 to-emerald-400">Revoluciona</span> tu Liga Deportiva
+                        <h1 className="text-[clamp(3.1rem,9vw,7.5rem)] font-black leading-[0.9] tracking-[-0.065em]">
+                            Tu liga.<br />
+                            <span className="bg-gradient-to-r from-cyan-200 via-white to-emerald-200 bg-clip-text text-transparent">En otro nivel.</span>
                         </h1>
-                        <p className="text-lg sm:text-xl text-slate-300 font-normal leading-relaxed max-w-3xl mx-auto">
-                            Elimina el caos de las inscripciones en papel y las hojas de Excel. Genera <strong className="text-white font-semibold">estadísticas ultra-finas a la medida</strong>, cédulas arbitrales digitales en vivo y automatizaciones con <strong className="text-emerald-400 font-semibold">Inteligencia Artificial</strong>.
+                        <p className="mx-auto mt-7 max-w-2xl text-base leading-7 text-slate-200 sm:text-xl sm:leading-8">
+                            Inscripciones, partidos y estadísticas en una sola plataforma. Menos administración. Más fútbol.
                         </p>
-
-                        {/* CTA Buttons */}
-                        <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
-                            <a
-                                href="#contacto"
-                                className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-base uppercase tracking-wider rounded-2xl shadow-xl shadow-blue-600/40 hover:shadow-blue-600/60 hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-3"
-                            >
-                                <Zap className="w-5 h-5 fill-white" />
-                                <span>Agendar Demo Gratis</span>
+                        <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                            <a href="#demo" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-white px-7 py-3.5 font-bold text-slate-950 shadow-xl transition hover:-translate-y-0.5 hover:bg-cyan-200 sm:w-auto">
+                                Ver demo <ArrowRight className="h-4 w-4" />
                             </a>
-                            <a
-                                href="#clientes"
-                                className="w-full sm:w-auto px-8 py-4 bg-white/5 hover:bg-white/10 text-slate-200 hover:text-white font-bold text-base rounded-2xl border border-white/15 backdrop-blur-md hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
-                            >
-                                <Play className="w-4 h-4 text-emerald-400 fill-emerald-400" />
-                                <span>Ver Ligas en Vivo</span>
+                            <a href="https://www.nuestrodeporte.com/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/25 bg-black/20 px-7 py-3.5 font-semibold text-white backdrop-blur-lg transition hover:bg-white/10 sm:w-auto">
+                                Explorar una liga real
                             </a>
                         </div>
+                    </motion.div>
+                    <a href="#historia" className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400 transition hover:text-white">
+                        Descúbrelo <ChevronDown className="h-4 w-4 animate-bounce" />
+                    </a>
+                </section>
 
-                        {/* Trust Micro-Badges */}
-                        <div className="pt-8 flex flex-wrap items-center justify-center gap-6 text-xs sm:text-sm font-semibold text-slate-400">
-                            <div className="flex items-center gap-2">
-                                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                                <span>Inscripción por QR en 30s</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                                <span>Cédula Arbitral Móvil</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                                <span>Estadísticas Hiper-Personalizadas</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                                <span>Crónicas con IA para Instagram</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* 4K Cinematic Dashboard Preview */}
-                    <div className="mt-14 relative max-w-6xl mx-auto">
-                        <div className="absolute -inset-1.5 bg-gradient-to-r from-blue-500 via-emerald-500 to-indigo-600 rounded-3xl blur-xl opacity-40 group-hover:opacity-100 transition duration-1000"></div>
-                        <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-white/20 bg-slate-950 shadow-2xl shadow-black/80">
-                            <img
-                                src={heroDashboardImg}
-                                alt="LeagueOS 4K Sports Analytics & Live Dashboard"
-                                className="w-full h-auto object-cover transform hover:scale-[1.01] transition-transform duration-700"
-                            />
-                            {/* Floating Overlay Card */}
-                            <div className="absolute bottom-4 left-4 sm:bottom-6 sm:left-6 p-4 sm:p-5 rounded-2xl bg-slate-900/90 backdrop-blur-xl border border-white/20 shadow-2xl max-w-xs sm:max-w-sm hidden sm:block">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-xl bg-blue-600/30 border border-blue-400/40 flex items-center justify-center text-blue-400">
-                                        <Bot className="w-5 h-5" />
-                                    </div>
-                                    <div>
-                                        <div className="text-xs font-black text-blue-400 uppercase tracking-wider">Motor IA LeagueOS</div>
-                                        <div className="text-sm font-bold text-white">Análisis y Cédulas en Tiempo Real</div>
-                                    </div>
-                                </div>
-                                <p className="text-xs text-slate-300 mt-2 font-medium">
-                                    Partidos procesados al instante, tablas actualizadas y notificaciones a capitanes.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Quick Metric Numbers Bar */}
-                    <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 max-w-5xl mx-auto">
-                        <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-md text-center">
-                            <div className="text-3xl sm:text-4xl font-black text-white bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-300">
-                                -92%
-                            </div>
-                            <div className="text-xs sm:text-sm font-bold text-slate-400 mt-1 uppercase tracking-wider">
-                                Tiempo en Registro
-                            </div>
-                        </div>
-                        <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-md text-center">
-                            <div className="text-3xl sm:text-4xl font-black text-white bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-teal-300">
-                                +150
-                            </div>
-                            <div className="text-xs sm:text-sm font-bold text-slate-400 mt-1 uppercase tracking-wider">
-                                Métricas a la Medida
-                            </div>
-                        </div>
-                        <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-md text-center">
-                            <div className="text-3xl sm:text-4xl font-black text-white bg-clip-text text-transparent bg-gradient-to-r from-amber-400 to-orange-300">
-                                100%
-                            </div>
-                            <div className="text-xs sm:text-sm font-bold text-slate-400 mt-1 uppercase tracking-wider">
-                                Cédulas en Vivo
-                            </div>
-                        </div>
-                        <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-md text-center">
-                            <div className="text-3xl sm:text-4xl font-black text-white bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-300">
-                                24/7
-                            </div>
-                            <div className="text-xs sm:text-sm font-bold text-slate-400 mt-1 uppercase tracking-wider">
-                                Automatización con IA
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* ========================================================================= */}
-            {/* 3. PAIN POINTS VS LEAGUEOS SOLUTIONS */}
-            {/* ========================================================================= */}
-            <section id="problemas-solucion" className="py-20 bg-[#080d1e] border-y border-white/10 relative">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    
-                    <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-blue-500/10 text-blue-400 text-xs font-black uppercase tracking-widest border border-blue-500/20">
-                            Transformación Total
-                        </div>
-                        <h2 className="text-3xl sm:text-5xl font-black text-white uppercase tracking-tight">
-                            Basta de perder horas administrando tu liga a mano
+                <section id="historia" className="relative border-t border-white/10 bg-[#070b13]">
+                    <div className="mx-auto max-w-4xl px-5 py-24 text-center sm:px-8 lg:py-36">
+                        <p className="text-sm font-semibold uppercase tracking-[0.25em] text-slate-500">Una jornada. Todo conectado.</p>
+                        <h2 className="mt-6 text-4xl font-black leading-tight tracking-[-0.045em] sm:text-6xl">
+                            Del registro al silbatazo final.<br /><span className="text-slate-500">Sin hojas sueltas.</span>
                         </h2>
-                        <p className="text-base sm:text-lg text-slate-400">
-                            Comparamos la pesadilla de gestionar un torneo tradicional contra la eficiencia automatizada de LeagueOS.
-                        </p>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-                        
-                        {/* The Traditional Chaotic Way */}
-                        <div className="p-8 rounded-3xl bg-red-950/20 border border-red-500/20 space-y-6 relative overflow-hidden">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center">
-                                    <XCircle className="w-6 h-6" />
+                    <StoryStep
+                        number="01"
+                        eyebrow="Antes del partido"
+                        title={<>De una identificación a un jugador registrado.</>}
+                        description="Escanea el INE y LeagueOS extrae los datos, valida la CURP y ayuda a detectar duplicados. Después, asigna equipo y dorsal sin volver a capturar todo a mano."
+                    >
+                        <RegistrationDemo />
+                    </StoryStep>
+
+                    <StoryStep
+                        number="02"
+                        eyebrow="Durante la jornada"
+                        title={<>Termina el partido. La liga se actualiza.</>}
+                        description="Captura el resultado y la cédula con goles, tarjetas y participación. Las posiciones, el goleo y la disciplina se recalculan automáticamente."
+                        reverse
+                    >
+                        <MatchDemo />
+                    </StoryStep>
+
+                    <StoryStep
+                        number="03"
+                        eyebrow="Toda la temporada"
+                        title={<>Tu liga no solo se organiza mejor. Se ve profesional.</>}
+                        description="Cada liga tiene su propio portal con su identidad, calendario, equipos, plantillas, estadísticas y liguillas. Una experiencia para administradores, delegados, árbitros y aficionados."
+                    >
+                        <ProductWindow label="Portal oficial de la liga">
+                            <div className="p-5 sm:p-7">
+                                <div className="flex items-center justify-between border-b border-white/10 pb-5">
+                                    <div className="flex items-center gap-3"><img src="/ligaMunicipalMetepec.png" alt="Liga Municipal Metepec" className="h-12 w-12 object-contain" /><div><p className="font-bold">Liga Municipal Metepec</p><p className="text-xs text-slate-400">Portal oficial</p></div></div>
+                                    <span className="rounded-full bg-emerald-400/10 px-3 py-1 text-[10px] font-bold text-emerald-300">EN VIVO</span>
                                 </div>
-                                <h3 className="text-xl font-black text-red-300 uppercase tracking-wide">
-                                    El Método Antiguo (Excel / Papel)
-                                </h3>
-                            </div>
-
-                            <ul className="space-y-4 text-sm text-slate-300">
-                                <li className="flex items-start gap-3">
-                                    <XCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
-                                    <span><strong>Inscripciones eternas:</strong> Pasar horas pasando fotos de credenciales de WhatsApp a una hoja de Excel.</span>
-                                </li>
-                                <li className="flex items-start gap-3">
-                                    <XCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
-                                    <span><strong>Cédulas perdidas o manchadas:</strong> Árbitros anotando en hojas mojadas con letra ilegible.</span>
-                                </li>
-                                <li className="flex items-start gap-3">
-                                    <XCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
-                                    <span><strong>Reclamos constantes:</strong> Jugadores quejándose porque no se les contó un gol o la tabla tardó 3 días en publicarse.</span>
-                                </li>
-                                <li className="flex items-start gap-3">
-                                    <XCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
-                                    <span><strong>Horarios conflictivos:</strong> Empalmes de canchas, equipos que juegan dos veces seguidas o descansos mal calculados.</span>
-                                </li>
-                            </ul>
-                        </div>
-
-                        {/* The LeagueOS Professional Way */}
-                        <div className="p-8 rounded-3xl bg-gradient-to-br from-blue-950/40 via-indigo-950/30 to-emerald-950/30 border border-emerald-500/30 space-y-6 relative overflow-hidden shadow-xl shadow-blue-500/10">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
-                                    <CheckCircle2 className="w-6 h-6" />
-                                </div>
-                                <h3 className="text-xl font-black text-emerald-300 tracking-wide">
-                                    La Experiencia League<span className="text-blue-400">OS</span>
-                                </h3>
-                            </div>
-
-                            <ul className="space-y-4 text-sm text-slate-200">
-                                <li className="flex items-start gap-3">
-                                    <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-                                    <span><strong>Auto-registro por QR:</strong> Cada capitán inscribe a sus jugadores con un link exclusivo. Todo validado al instante.</span>
-                                </li>
-                                <li className="flex items-start gap-3">
-                                    <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-                                    <span><strong>Cédula Arbitral Móvil:</strong> El árbitro marca goles, asistencias y tarjetas en vivo desde su smartphone.</span>
-                                </li>
-                                <li className="flex items-start gap-3">
-                                    <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-                                    <span><strong>Tablas al segundo:</strong> Termina el partido y automáticamente se actualizan posiciones, goleo y tarjetas.</span>
-                                </li>
-                                <li className="flex items-start gap-3">
-                                    <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-                                    <span><strong>Generador de Fixture con IA:</strong> Distribución matemática de canchas y horarios sin empalmes en 1 click.</span>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* ========================================================================= */}
-            {/* 4. GRANULAR CUSTOM STATS (TRAJE A LA MEDIDA) */}
-            {/* ========================================================================= */}
-            <section id="estadisticas" className="py-24 relative overflow-hidden">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                    
-                    <div className="text-center max-w-3xl mx-auto space-y-4 mb-14">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-black uppercase tracking-widest border border-emerald-500/20">
-                            Hiper-Personalización Deportiva
-                        </div>
-                        <h2 className="text-3xl sm:text-5xl font-black text-white uppercase tracking-tight">
-                            Las Estadísticas Más Finas que Puedas Imaginar
-                        </h2>
-                        <p className="text-base sm:text-lg text-slate-400">
-                            No nos limitamos a goles y puntos. Creamos y adaptamos métricas a la medida exacta de las reglas y formato de tu torneo.
-                        </p>
-                    </div>
-
-                    {/* Sport Tabs */}
-                    <div className="flex flex-wrap justify-center gap-3 mb-10">
-                        <button
-                            onClick={() => setActiveSportTab('f7')}
-                            className={`px-5 py-2.5 rounded-xl font-bold text-sm transition-all ${
-                                activeSportTab === 'f7' 
-                                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30' 
-                                    : 'bg-white/5 text-slate-400 hover:text-white hover:bg-white/10'
-                            }`}
-                        >
-                            ⚽ Fútbol 7
-                        </button>
-                        <button
-                            onClick={() => setActiveSportTab('rapido')}
-                            className={`px-5 py-2.5 rounded-xl font-bold text-sm transition-all ${
-                                activeSportTab === 'rapido' 
-                                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30' 
-                                    : 'bg-white/5 text-slate-400 hover:text-white hover:bg-white/10'
-                            }`}
-                        >
-                            ⚡ Fútbol Rápido / Sala
-                        </button>
-                        <button
-                            onClick={() => setActiveSportTab('f11')}
-                            className={`px-5 py-2.5 rounded-xl font-bold text-sm transition-all ${
-                                activeSportTab === 'f11' 
-                                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30' 
-                                    : 'bg-white/5 text-slate-400 hover:text-white hover:bg-white/10'
-                            }`}
-                        >
-                            🏟️ Fútbol 11
-                        </button>
-                        <button
-                            onClick={() => setActiveSportTab('personalizado')}
-                            className={`px-5 py-2.5 rounded-xl font-bold text-sm transition-all ${
-                                activeSportTab === 'personalizado' 
-                                    ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30' 
-                                    : 'bg-white/5 text-slate-400 hover:text-white hover:bg-white/10'
-                            }`}
-                        >
-                            ✨ Tu Formato a la Medida
-                        </button>
-                    </div>
-
-                    {/* Interactive Showcase Grid */}
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center max-w-6xl mx-auto">
-                        
-                        {/* Left Column: Player Radar Card (FIFA/EA FC Style) */}
-                        <div className="lg:col-span-5 p-6 rounded-3xl bg-slate-900/80 border border-white/15 backdrop-blur-xl shadow-2xl relative">
-                            <div className="flex items-center justify-between pb-4 border-b border-white/10">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-blue-500 to-emerald-400 p-0.5">
-                                        <div className="w-full h-full rounded-full bg-slate-900 flex items-center justify-center font-black text-white text-lg">
-                                            10
+                                <div className="mt-5 space-y-2">
+                                    {[
+                                        ['1', 'Galácticos FC', '12', '28'],
+                                        ['2', 'Real San Lucas', '12', '25'],
+                                        ['3', 'Deportivo Metepec', '12', '23'],
+                                    ].map(([rank, team, played, points]) => (
+                                        <div key={team} className="grid grid-cols-[2rem_1fr_3rem_3rem] items-center rounded-xl bg-white/[0.03] px-3 py-3 text-sm">
+                                            <span className="text-slate-500">{rank}</span><span className="font-semibold">{team}</span><span className="text-center text-xs text-slate-400">{played} PJ</span><span className="text-right font-bold text-cyan-200">{points} PTS</span>
                                         </div>
+                                    ))}
+                                </div>
+                                <div className="mt-5 grid grid-cols-3 gap-2 text-center text-[11px] font-semibold text-slate-300">
+                                    <span className="rounded-lg bg-white/5 px-2 py-3">Calendario</span><span className="rounded-lg bg-white/5 px-2 py-3">Goleo</span><span className="rounded-lg bg-white/5 px-2 py-3">Liguilla</span>
+                                </div>
+                            </div>
+                        </ProductWindow>
+                    </StoryStep>
+                </section>
+
+                <section className="border-y border-white/10 bg-white text-slate-950">
+                    <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
+                        <div className="max-w-3xl">
+                            <p className="text-sm font-bold uppercase tracking-[0.2em] text-cyan-700">Todo en el mismo lugar</p>
+                            <h2 className="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-5xl">Hecho para quienes hacen posible cada jornada.</h2>
+                        </div>
+                        <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+                            {[
+                                { icon: ScanLine, title: 'Registro inteligente', text: 'OCR de INE, validación de CURP, fotografías y carga masiva.' },
+                                { icon: CalendarDays, title: 'Competencia completa', text: 'Round Robin, calendario por Excel, Liga, Copa y liguillas.' },
+                                { icon: ShieldCheck, title: 'Control deportivo', text: 'Resultados, sanciones, elegibilidad y respaldo fotográfico.' },
+                                { icon: FileCheck2, title: 'Documentos oficiales', text: 'Credenciales de jugadores y hojas de partido en PDF.' },
+                            ].map(({ icon: Icon, title, text }) => (
+                                <div key={title} className="border-t border-slate-200 pt-6">
+                                    <Icon className="h-7 w-7 text-cyan-700" strokeWidth={1.7} />
+                                    <h3 className="mt-5 text-lg font-bold">{title}</h3>
+                                    <p className="mt-2 text-sm leading-6 text-slate-600">{text}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
+                <section id="ligas" className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:py-32">
+                    <div className="text-center">
+                        <p className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-300">Ligas reales. Portales en vivo.</p>
+                        <h2 className="mt-5 text-4xl font-black tracking-[-0.045em] sm:text-5xl">No te lo contamos.<br /><span className="text-slate-500">Puedes verlo.</span></h2>
+                    </div>
+                    <div className="mt-14 grid gap-5 md:grid-cols-3">
+                        {leagues.map((item) => (
+                            <a key={item.name} href={item.url} target="_blank" rel="noopener noreferrer" className="group rounded-3xl border border-white/10 bg-white/[0.035] p-7 transition hover:-translate-y-1 hover:border-cyan-300/40 hover:bg-white/[0.06]">
+                                <div className="flex h-24 items-center justify-center"><img src={item.logo} alt={`Logo de ${item.name}`} className="max-h-20 max-w-28 object-contain" /></div>
+                                <h3 className="mt-6 text-xl font-bold">{item.name}</h3>
+                                <p className="mt-2 text-sm text-slate-400">{item.detail}</p>
+                                <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-cyan-200">Explorar portal <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span>
+                            </a>
+                        ))}
+                    </div>
+                </section>
+
+                <section id="demo" className="relative overflow-hidden border-t border-white/10 bg-[#080d17]">
+                    <div className="absolute left-1/2 top-0 h-96 w-96 -translate-x-1/2 rounded-full bg-cyan-500/10 blur-[120px]" aria-hidden="true" />
+                    <div className="relative mx-auto grid max-w-6xl gap-12 px-5 py-24 sm:px-8 lg:grid-cols-[1fr_0.9fr] lg:items-center lg:py-32">
+                        <div>
+                            <p className="text-sm font-semibold uppercase tracking-[0.22em] text-emerald-300">La próxima jornada puede ser diferente</p>
+                            <h2 className="mt-5 text-5xl font-black leading-[0.98] tracking-[-0.055em] sm:text-6xl">Hagamos que tu liga se sienta increíble.</h2>
+                            <p className="mt-6 max-w-lg text-lg leading-8 text-slate-400">Cuéntanos sobre tu torneo y agenda una demostración personalizada por WhatsApp.</p>
+                            <div className="mt-8 space-y-3 text-sm text-slate-300">
+                                {['Demostración enfocada en tu operación', 'Configuración con la identidad de tu liga', 'Atención directa por WhatsApp'].map((item) => (
+                                    <p key={item} className="flex items-center gap-3"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300"><Check className="h-3 w-3" /></span>{item}</p>
+                                ))}
+                            </div>
+                        </div>
+                        <form onSubmit={handleSubmit} className="rounded-3xl border border-white/15 bg-slate-950/75 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+                            <div className="space-y-5">
+                                <div>
+                                    <label htmlFor="landing-name" className="mb-2 block text-sm font-semibold text-slate-200">Tu nombre</label>
+                                    <input id="landing-name" required value={name} onChange={(event) => setName(event.target.value)} placeholder="Nombre y apellido" className="min-h-12 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/20" />
+                                </div>
+                                <div>
+                                    <label htmlFor="landing-league" className="mb-2 block text-sm font-semibold text-slate-200">Nombre de tu liga</label>
+                                    <input id="landing-league" required value={league} onChange={(event) => setLeague(event.target.value)} placeholder="Ej. Liga Municipal" className="min-h-12 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/20" />
+                                </div>
+                                <div className="grid gap-5 sm:grid-cols-2">
+                                    <div>
+                                        <label htmlFor="landing-teams" className="mb-2 block text-sm font-semibold text-slate-200">Equipos</label>
+                                        <input id="landing-teams" required type="number" min="2" max="500" value={teams} onChange={(event) => setTeams(event.target.value)} className="min-h-12 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/20" />
                                     </div>
                                     <div>
-                                        <div className="text-base font-black text-white">Carlos "Matador" Ruiz</div>
-                                        <div className="text-xs text-slate-400 font-semibold">Delantero · Galácticos FC</div>
+                                        <label htmlFor="landing-contact" className="mb-2 block text-sm font-semibold text-slate-200">WhatsApp o correo</label>
+                                        <input id="landing-contact" required value={contact} onChange={(event) => setContact(event.target.value)} placeholder="Tu contacto" className="min-h-12 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/20" />
                                     </div>
                                 </div>
-                                <div className="px-3 py-1 rounded-xl bg-amber-500/20 text-amber-300 font-black text-xs border border-amber-500/30 flex items-center gap-1">
-                                    <Award className="w-3.5 h-3.5" /> 9.4 MVP
-                                </div>
+                                <button type="submit" className="inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-emerald-400 px-6 py-3.5 font-bold text-emerald-950 transition hover:-translate-y-0.5 hover:bg-emerald-300">
+                                    <MessageCircle className="h-5 w-5" /> Agendar mi demo
+                                </button>
+                                <p className="text-center text-xs leading-5 text-slate-500">Se abrirá WhatsApp con los datos de tu solicitud.</p>
                             </div>
-
-                            {/* Detailed Stats Bars */}
-                            <div className="py-6 space-y-3">
-                                <div>
-                                    <div className="flex justify-between text-xs font-bold text-slate-300 mb-1">
-                                        <span>Goles / Partido</span>
-                                        <span className="text-emerald-400 font-black">2.4 avg</span>
-                                    </div>
-                                    <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
-                                        <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full w-[92%]"></div>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <div className="flex justify-between text-xs font-bold text-slate-300 mb-1">
-                                        <span>Efectividad en Tiros</span>
-                                        <span className="text-blue-400 font-black">78%</span>
-                                    </div>
-                                    <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
-                                        <div className="h-full bg-gradient-to-r from-blue-500 to-indigo-400 rounded-full w-[78%]"></div>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <div className="flex justify-between text-xs font-bold text-slate-300 mb-1">
-                                        <span>Asistencias Clave</span>
-                                        <span className="text-indigo-400 font-black">11</span>
-                                    </div>
-                                    <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
-                                        <div className="h-full bg-gradient-to-r from-indigo-500 to-purple-400 rounded-full w-[85%]"></div>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <div className="flex justify-between text-xs font-bold text-slate-300 mb-1">
-                                        <span>Índice Fair Play</span>
-                                        <span className="text-emerald-400 font-black">98/100</span>
-                                    </div>
-                                    <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
-                                        <div className="h-full bg-gradient-to-r from-emerald-500 to-blue-400 rounded-full w-[98%]"></div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
-                                <span>Datos actualizados en vivo por LeagueOS</span>
-                                <span className="font-bold text-blue-400">Ficha Exportable a Instagram</span>
-                            </div>
-                        </div>
-
-                        {/* Right Column: Custom Metrics Features */}
-                        <div className="lg:col-span-7 space-y-6">
-                            <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 hover:border-blue-500/40 transition-all">
-                                <h4 className="text-lg font-black text-white flex items-center gap-2">
-                                    <BarChart3 className="w-5 h-5 text-blue-400" />
-                                    Métricas Específicas para Porteros y Defensas
-                                </h4>
-                                <p className="text-sm text-slate-300 mt-2">
-                                    No solo premies a los goleadores. LeagueOS incluye porterías imbatidas (Clean Sheets), atajadas clave, promedio de gol recibido y coeficiente de efectividad bajo los tres palos.
-                                </p>
-                            </div>
-
-                            <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 hover:border-emerald-500/40 transition-all">
-                                <h4 className="text-lg font-black text-white flex items-center gap-2">
-                                    <Shield className="w-5 h-5 text-emerald-400" />
-                                    Reglamento Disciplinario Automatizado
-                                </h4>
-                                <p className="text-sm text-slate-300 mt-2">
-                                    Control automático de acumulación de tarjetas amarillas, suspensiones de partidos, multas económicas por equipo y tabla de Fair Play con puntos de castigo.
-                                </p>
-                            </div>
-
-                            <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 hover:border-purple-500/40 transition-all">
-                                <h4 className="text-lg font-black text-white flex items-center gap-2">
-                                    <Sliders className="w-5 h-5 text-purple-400" />
-                                    Criterios de Desempate Configurables
-                                </h4>
-                                <p className="text-sm text-slate-300 mt-2">
-                                    Diferencia de goles, duelo directo (Head to Head), goles a favor, tarjetas recibidas o shootouts. El sistema se amolda a tus estatutos oficiales.
-                                </p>
-                            </div>
-                        </div>
+                        </form>
                     </div>
-                </div>
-            </section>
+                </section>
+            </main>
 
-            {/* ========================================================================= */}
-            {/* 5. AI-POWERED CAPABILITIES SUITE */}
-            {/* ========================================================================= */}
-            <section id="inteligencia-artificial" className="py-24 bg-[#080d1e] border-y border-white/10 relative">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    
-                    <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-black uppercase tracking-widest border border-emerald-500/20">
-                            <Sparkles className="w-3.5 h-3.5" /> Potenciado por Inteligencia Artificial
-                        </div>
-                        <h2 className="text-3xl sm:text-5xl font-black text-white uppercase tracking-tight">
-                            Tu Asistente de Liga con IA Disponible 24/7
-                        </h2>
-                        <p className="text-base sm:text-lg text-slate-400">
-                            Automatizaciones de nivel profesional para que el administrador sólo se preocupe por disfrutar del fútbol.
-                        </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
-                        
-                        {/* Feature 1 */}
-                        <div className="p-6 rounded-2xl bg-slate-900/60 border border-white/10 hover:border-blue-500/50 transition-all space-y-4 group">
-                            <div className="w-12 h-12 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-                                <Calendar className="w-6 h-6" />
-                            </div>
-                            <h3 className="text-lg font-black text-white">Smart Fixture & Roles</h3>
-                            <p className="text-sm text-slate-300 leading-relaxed">
-                                Algoritmo inteligente que genera todo el calendario equilibrando horarios preferidos, canchas y descansos sin empalmar árbitros ni equipos.
-                            </p>
-                        </div>
-
-                        {/* Feature 2 */}
-                        <div className="p-6 rounded-2xl bg-slate-900/60 border border-white/10 hover:border-emerald-500/50 transition-all space-y-4 group">
-                            <div className="w-12 h-12 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-                                <Share2 className="w-6 h-6" />
-                            </div>
-                            <h3 className="text-lg font-black text-white">Crónicas para Instagram</h3>
-                            <p className="text-sm text-slate-300 leading-relaxed">
-                                Redacta en segundos crónicas periodísticas y copys atractivos con emojis y estadísticas clave para publicar al instante en tus redes sociales.
-                            </p>
-                        </div>
-
-                        {/* Feature 3 */}
-                        <div className="p-6 rounded-2xl bg-slate-900/60 border border-white/10 hover:border-purple-500/50 transition-all space-y-4 group">
-                            <div className="w-12 h-12 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-                                <QrCode className="w-6 h-6" />
-                            </div>
-                            <h3 className="text-lg font-black text-white">OCR de Identificaciones</h3>
-                            <p className="text-sm text-slate-300 leading-relaxed">
-                                Sube la foto del INE o credencial del jugador y la IA extrae automáticamente nombre, fecha de nacimiento y CURP para darlo de alta en segundos.
-                            </p>
-                        </div>
-
-                        {/* Feature 4 */}
-                        <div className="p-6 rounded-2xl bg-slate-900/60 border border-white/10 hover:border-amber-500/50 transition-all space-y-4 group">
-                            <div className="w-12 h-12 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-                                <TrendingUp className="w-6 h-6" />
-                            </div>
-                            <h3 className="text-lg font-black text-white">Predicciones & MVP</h3>
-                            <p className="text-sm text-slate-300 leading-relaxed">
-                                Detección automática de rachas ganadoras, jugadores más determinantes y probabilidades estadísticas cara a cara antes de cada liguilla.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* ========================================================================= */}
-            {/* 6. INTERACTIVE ROI & TIME SAVER CALCULATOR */}
-            {/* ========================================================================= */}
-            <section id="ahorro-roi" className="py-24 relative">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    
-                    <div className="text-center max-w-3xl mx-auto space-y-4 mb-14">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-blue-500/10 text-blue-400 text-xs font-black uppercase tracking-widest border border-blue-500/20">
-                            Calculadora de Productividad
-                        </div>
-                        <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-                            ¿Cuánto tiempo y dinero te ahorrará League<span className="text-blue-500">OS</span>?
-                        </h2>
-                        <p className="text-base sm:text-lg text-slate-400">
-                            Mueve los selectores según el tamaño de tu liga y descubre el impacto inmediato.
-                        </p>
-                    </div>
-
-                    <div className="max-w-4xl mx-auto p-8 sm:p-10 rounded-3xl bg-slate-900/90 border border-white/15 backdrop-blur-xl shadow-2xl">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                            
-                            {/* Sliders */}
-                            <div className="space-y-8">
-                                <div>
-                                    <div className="flex justify-between items-center mb-3">
-                                        <label className="text-sm font-bold text-slate-200">
-                                            Equipos activos en tu liga:
-                                        </label>
-                                        <span className="text-2xl font-black text-blue-400 bg-blue-500/10 px-3 py-1 rounded-xl border border-blue-500/20">
-                                            {numTeams} equipos
-                                        </span>
-                                    </div>
-                                    <input 
-                                        type="range" 
-                                        min="6" 
-                                        max="64" 
-                                        value={numTeams}
-                                        onChange={(e) => setNumTeams(Number(e.target.value))}
-                                        className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
-                                    />
-                                    <div className="flex justify-between text-[11px] text-slate-500 font-semibold mt-1">
-                                        <span>6 equipos</span>
-                                        <span>64 equipos</span>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <div className="flex justify-between items-center mb-3">
-                                        <label className="text-sm font-bold text-slate-200">
-                                            Partidos por fin de semana:
-                                        </label>
-                                        <span className="text-2xl font-black text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-xl border border-emerald-500/20">
-                                            {matchesPerWeek} partidos
-                                        </span>
-                                    </div>
-                                    <input 
-                                        type="range" 
-                                        min="3" 
-                                        max="60" 
-                                        value={matchesPerWeek}
-                                        onChange={(e) => setMatchesPerWeek(Number(e.target.value))}
-                                        className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-                                    />
-                                    <div className="flex justify-between text-[11px] text-slate-500 font-semibold mt-1">
-                                        <span>3 partidos</span>
-                                        <span>60 partidos</span>
-                                    </div>
-                                </div>
-
-                                <div className="p-4 rounded-xl bg-white/[0.02] border border-white/10 text-xs text-slate-400">
-                                    💡 <em>Estimación basada en datos de ligas reales: captura de cédulas, responder mensajes de horarios y actualización de tablas manuales.</em>
-                                </div>
-                            </div>
-
-                            {/* ROI Results Card */}
-                            <div className="p-6 rounded-2xl bg-gradient-to-br from-blue-950/60 via-indigo-950/40 to-slate-950 border border-blue-500/30 flex flex-col justify-between space-y-6">
-                                <div>
-                                    <div className="text-xs font-black uppercase tracking-widest text-blue-400 mb-2">
-                                        Impacto Mensual Garantizado
-                                    </div>
-                                    <div className="text-4xl sm:text-5xl font-black text-white tracking-tight">
-                                        {hoursSavedMonth} hrs <span className="text-lg font-bold text-slate-400">/ mes</span>
-                                    </div>
-                                    <div className="text-sm font-semibold text-emerald-400 mt-1">
-                                        Ahorro del 92% de tu tiempo administrativo
-                                    </div>
-                                </div>
-
-                                <div className="space-y-3 border-t border-white/10 pt-4 text-sm text-slate-300">
-                                    <div className="flex justify-between items-center">
-                                        <span>Mensajes evitados en WhatsApp:</span>
-                                        <strong className="text-white font-bold">~{messagesAvoided} msgs/mes</strong>
-                                    </div>
-                                    <div className="flex justify-between items-center">
-                                        <span>Errores en cédulas y actas:</span>
-                                        <strong className="text-emerald-400 font-bold">0% de extravíos</strong>
-                                    </div>
-                                    <div className="flex justify-between items-center">
-                                        <span>Retención de equipos:</span>
-                                        <strong className="text-blue-400 font-bold">+35% más leales</strong>
-                                    </div>
-                                </div>
-
-                                <a
-                                    href="#contacto"
-                                    className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-black text-sm uppercase tracking-wider rounded-xl shadow-lg shadow-blue-600/30 text-center transition-all"
-                                >
-                                    Cotizar para {numTeams} equipos
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* ========================================================================= */}
-            {/* 7. CLIENTS & SOCIAL PROOF SHOWCASE */}
-            {/* ========================================================================= */}
-            <section id="clientes" className="py-24 bg-[#080d1e] border-y border-white/10 relative">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    
-                    <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500/10 text-amber-400 text-xs font-black uppercase tracking-widest border border-amber-500/20">
-                            Casos de Éxito Reales
-                        </div>
-                        <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-                            Ligas que crecen y juegan en equipo con League<span className="text-blue-500">OS</span>
-                        </h2>
-                        <p className="text-base sm:text-lg text-slate-400">
-                            Conoce las ligas oficiales que confían su gestión deportiva diaria a LeagueOS.
-                        </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-                        
-                        {/* Client 1: Liga Nuestro Deporte */}
-                        <div className="p-8 rounded-3xl bg-slate-900/80 border border-white/15 hover:border-blue-500/50 backdrop-blur-xl transition-all space-y-6 flex flex-col justify-between shadow-xl">
-                            <div className="space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <div className="w-16 h-16 rounded-2xl bg-white/10 p-2 border border-white/20 flex items-center justify-center">
-                                        <img 
-                                            src="/nuestro_deporte_logo.png" 
-                                            alt="Liga Nuestro Deporte" 
-                                            className="max-h-full max-w-full object-contain"
-                                        />
-                                    </div>
-                                    <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-black uppercase border border-emerald-500/30">
-                                        ● En Vivo
-                                    </span>
-                                </div>
-
-                                <div>
-                                    <h3 className="text-2xl font-black text-white uppercase">Liga Nuestro Deporte</h3>
-                                    <p className="text-xs text-blue-400 font-bold uppercase tracking-wider mt-0.5">
-                                        Categorías Libre y Femenil
-                                    </p>
-                                </div>
-
-                                <p className="text-sm text-slate-300 leading-relaxed">
-                                    "LeagueOS transformó por completo nuestra visibilidad. Los capitanes aman poder ver la tabla de goleo y el MVP de la jornada desde sus teléfonos nada más terminar el partido."
-                                </p>
-                            </div>
-
-                            <a 
-                                href="https://www.nuestrodeporte.com/" 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center justify-center gap-2 w-full py-3 bg-white/5 hover:bg-blue-600 text-white font-bold text-sm rounded-xl border border-white/10 hover:border-blue-500 transition-all"
-                            >
-                                <span>Explorar Portal en Vivo</span>
-                                <ArrowRight className="w-4 h-4" />
-                            </a>
-                        </div>
-
-                        {/* Client 2: Liga San Lucas */}
-                        <div className="p-8 rounded-3xl bg-slate-900/80 border border-white/15 hover:border-emerald-500/50 backdrop-blur-xl transition-all space-y-6 flex flex-col justify-between shadow-xl">
-                            <div className="space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <div className="w-16 h-16 rounded-2xl bg-white/10 p-2 border border-white/20 flex items-center justify-center">
-                                        <img 
-                                            src="/san_lucas_logo.png" 
-                                            alt="Liga San Lucas" 
-                                            className="max-h-full max-w-full object-contain"
-                                        />
-                                    </div>
-                                    <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-black uppercase border border-emerald-500/30">
-                                        ● En Vivo
-                                    </span>
-                                </div>
-
-                                <div>
-                                    <h3 className="text-2xl font-black text-white uppercase">Liga San Lucas</h3>
-                                    <p className="text-xs text-emerald-400 font-bold uppercase tracking-wider mt-0.5">
-                                        Torneo Dominical de más de 50 equipos
-                                    </p>
-                                </div>
-
-                                <p className="text-sm text-slate-300 leading-relaxed">
-                                    "El ahorro en tiempo con las cédulas digitales y el sistema de árbitros nos permitió duplicar la cantidad de equipos inscritos sin contratar más personal de campo."
-                                </p>
-                            </div>
-
-                            <a 
-                                href="https://league-os-weld.vercel.app/ligaSanLucas" 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center justify-center gap-2 w-full py-3 bg-white/5 hover:bg-emerald-600 text-white font-bold text-sm rounded-xl border border-white/10 hover:border-emerald-500 transition-all"
-                            >
-                                <span>Explorar Portal en Vivo</span>
-                                <ArrowRight className="w-4 h-4" />
-                            </a>
-                        </div>
-
-                        {/* Client 3: Liga Municipal Metepec (Centrado abajo) */}
-                        <div className="md:col-span-2 flex justify-center">
-                            <div className="w-full md:max-w-[calc(50%-1rem)] p-8 rounded-3xl bg-slate-900/80 border border-white/15 hover:border-[#93C572]/60 backdrop-blur-xl transition-all space-y-6 flex flex-col justify-between shadow-xl">
-                                <div className="space-y-4">
-                                    <div className="flex items-center justify-between">
-                                        <div className="w-16 h-16 rounded-2xl bg-white/10 p-2 border border-white/20 flex items-center justify-center">
-                                            <img 
-                                                src="/ligaMunicipalMetepec.png" 
-                                                alt="Liga Municipal de Fútbol de Metepec A.C." 
-                                                className="max-h-full max-w-full object-contain"
-                                            />
-                                        </div>
-                                        <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-black uppercase border border-emerald-500/30">
-                                            ● En Vivo
-                                        </span>
-                                    </div>
-
-                                    <div>
-                                        <h3 className="text-2xl font-black text-white uppercase">Liga Municipal Metepec</h3>
-                                        <p className="text-xs text-[#93C572] font-bold uppercase tracking-wider mt-0.5">
-                                            Torneo con 3 Fuerzas y más de 60 equipos
-                                        </p>
-                                    </div>
-
-                                    <p className="text-sm text-slate-300 leading-relaxed">
-                                        "Gestionar múltiples fuerzas con estadísticas oficiales en tiempo real elevó la seriedad y el prestigio de nuestra liga en Metepec a un nivel profesional."
-                                    </p>
-                                </div>
-
-                                <a 
-                                    href="https://league-os-weld.vercel.app/ligaMetepec" 
-                                    target="_blank" 
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center justify-center gap-2 w-full py-3 bg-white/5 hover:bg-[#93C572] hover:text-black text-white font-bold text-sm rounded-xl border border-white/10 hover:border-[#93C572] transition-all"
-                                >
-                                    <span>Explorar Portal en Vivo</span>
-                                    <ArrowRight className="w-4 h-4" />
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* ========================================================================= */}
-            {/* 9. CONTACT & LEAD GENERATION FORM */}
-            {/* ========================================================================= */}
-            <section id="contacto" className="py-24 bg-[#080d1e] border-t border-white/10 relative">
-                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-                    
-                    <div className="text-center space-y-4 mb-12">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-black uppercase tracking-widest border border-emerald-500/20">
-                            Comienza Hoy
-                        </div>
-                        <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white uppercase tracking-tight max-w-2xl mx-auto leading-tight">
-                            Digitaliza tu Liga en Menos de 24 Horas
-                        </h2>
-                        <p className="text-sm sm:text-base text-slate-400 max-w-xl mx-auto">
-                            Completa los datos de tu torneo o haz clic directamente para recibir una propuesta y demo en vivo por WhatsApp.
-                        </p>
-                    </div>
-
-                    <form onSubmit={handleWhatsAppSubmit} noValidate className="p-8 sm:p-10 rounded-3xl bg-slate-900/90 border border-white/15 backdrop-blur-xl shadow-2xl space-y-6">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                            
-                            <div className="space-y-2">
-                                <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                                    Tu Nombre / Cargo
-                                </label>
-                                <input 
-                                    type="text" 
-                                    placeholder="Nombre del responsable"
-                                    value={contactNameInput}
-                                    onChange={(e) => setContactNameInput(e.target.value)}
-                                    className="w-full px-4 py-3.5 bg-slate-950 border border-white/10 rounded-xl text-white placeholder:text-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                                    Nombre de tu Liga / Torneo
-                                </label>
-                                <input 
-                                    type="text" 
-                                    placeholder="Nombre de la liga"
-                                    value={leagueNameInput}
-                                    onChange={(e) => setLeagueNameInput(e.target.value)}
-                                    className="w-full px-4 py-3.5 bg-slate-950 border border-white/10 rounded-xl text-white placeholder:text-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                                    Ciudad / Ubicación
-                                </label>
-                                <input 
-                                    type="text" 
-                                    placeholder="Ciudad o Estado"
-                                    value={cityInput}
-                                    onChange={(e) => setCityInput(e.target.value)}
-                                    className="w-full px-4 py-3.5 bg-slate-950 border border-white/10 rounded-xl text-white placeholder:text-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                                    Deporte / Formato
-                                </label>
-                                <select
-                                    value={sportTypeInput}
-                                    onChange={(e) => setSportTypeInput(e.target.value)}
-                                    className="w-full px-4 py-3.5 bg-slate-950 border border-white/10 rounded-xl text-white focus:outline-none focus:border-blue-500 transition-colors"
-                                >
-                                    <option value="Fútbol 7">Fútbol 7</option>
-                                    <option value="Fútbol Rápido / Sala">Fútbol Rápido / Sala</option>
-                                    <option value="Fútbol 11">Fútbol 11</option>
-                                    <option value="Básquetbol / Voleibol">Básquetbol / Voleibol</option>
-                                    <option value="Múltiples Formatos">Múltiples Formatos</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <button
-                            type="submit"
-                            className="w-full py-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-base uppercase tracking-wider rounded-xl shadow-xl shadow-emerald-600/30 hover:shadow-emerald-600/50 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-3"
-                        >
-                            <MessageSquare className="w-5 h-5" />
-                            <span>Solicitar Demo & Cotización por WhatsApp</span>
-                        </button>
-                    </form>
-                </div>
-            </section>
-
-            {/* ========================================================================= */}
-            {/* 10. GLOBAL LEAGUEOS BRAND FOOTER */}
-            {/* ========================================================================= */}
-            <footer className="py-14 bg-[#04060d] border-t border-white/10 text-slate-400 text-sm">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
-                        
-                        {/* Column 1: Brand */}
-                        <div className="space-y-4 md:col-span-2">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 p-1.5 flex items-center justify-center border border-white/20">
-                                    <img 
-                                        src="/league_logo_new.png" 
-                                        alt="LeagueOS" 
-                                        className="w-full h-full object-contain brightness-110"
-                                    />
-                                </div>
-                                <span className="text-xl font-black font-['Orbitron',sans-serif] tracking-wider text-white">
-                                    League<span className="text-[#00e5ff]">OS</span>
-                                </span>
-                            </div>
-                            <p className="text-xs text-slate-400 max-w-sm leading-relaxed">
-                                El sistema operativo para ligas deportivas de nueva generación. Automatización, estadísticas avanzadas y presencia profesional para tus torneos.
-                            </p>
-                        </div>
-
-                        {/* Column 2: Quick Links */}
-                        <div className="space-y-3">
-                            <h4 className="text-xs font-black text-white uppercase tracking-wider">Navegación</h4>
-                            <ul className="space-y-2 text-xs">
-                                <li><a href="#problemas-solucion" className="hover:text-white transition-colors">Soluciones</a></li>
-                                <li><a href="#estadisticas" className="hover:text-white transition-colors">Estadísticas</a></li>
-                                <li><a href="#inteligencia-artificial" className="hover:text-white transition-colors">Suite IA</a></li>
-                                <li><a href="#ahorro-roi" className="hover:text-white transition-colors">Calculadora ROI</a></li>
-                                <li><a href="#clientes" className="hover:text-white transition-colors">Ligas Activas</a></li>
-                            </ul>
-                        </div>
-
-                        {/* Column 3: Social & Clients */}
-                        <div className="space-y-3">
-                            <h4 className="text-xs font-black text-white uppercase tracking-wider">Ligas & Redes</h4>
-                            <ul className="space-y-2 text-xs">
-                                <li><a href="https://www.nuestrodeporte.com/" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Liga Nuestro Deporte</a></li>
-                                <li><a href="https://league-os-weld.vercel.app/ligaSanLucas" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Liga San Lucas</a></li>
-                                <li><a href="https://league-os-weld.vercel.app/ligaMetepec" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Liga Municipal Metepec</a></li>
-                                <li><Link to="/login" className="hover:text-white transition-colors">Portal de Acceso</Link></li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-                        <p>&copy; {new Date().getFullYear()} LeagueOS Platform. Todos los derechos reservados.</p>
-                        <p className="text-slate-500">Potenciando el deporte amateur y semiprofesional con IA.</p>
-                    </div>
+            <footer className="border-t border-white/10 bg-[#04060a]">
+                <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-10 sm:px-8 md:flex-row md:items-center md:justify-between">
+                    <div><Brand /><p className="mt-2 text-sm text-slate-500">El sistema operativo para ligas deportivas.</p></div>
+                    <div className="flex flex-wrap gap-5 text-sm text-slate-400"><a href="#historia" className="hover:text-white">Cómo funciona</a><a href="#ligas" className="hover:text-white">Ligas</a><Link to="/login" className="hover:text-white">Ingresar</Link></div>
+                    <p className="text-xs text-slate-600">© {new Date().getFullYear()} LeagueOS</p>
                 </div>
             </footer>
         </div>

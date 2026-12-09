@@ -34,7 +34,7 @@ export const GlobalFooter: React.FC = () => {
                                     &copy; {currentYear} {settings.name} A.C.
                                 </div>
                                 <a 
-                                    href="/leagueos?ref=san_lucas" 
+                                    href="/landing?ref=san_lucas" 
                                     target="_blank" 
                                     rel="noopener noreferrer"
                                     className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-blue-600/20 border border-white/10 hover:border-blue-500/40 text-xs font-semibold text-slate-300 hover:text-white transition-all w-fit group"
@@ -270,7 +270,7 @@ export const GlobalFooter: React.FC = () => {
                     </div>
 
                     <a 
-                        href="/leagueos?ref=nuestro_deporte" 
+                        href="/landing?ref=nuestro_deporte" 
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-blue-600/20 border border-white/10 hover:border-blue-500/50 text-xs font-semibold text-slate-300 hover:text-white transition-all shadow-sm group hover:-translate-y-0.5"

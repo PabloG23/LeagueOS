@@ -45,9 +45,7 @@ export const SessionTimeoutManager: React.FC = () => {
         const isAuthOrPublicPage = currentPath.includes('/login') ||
             currentPath.includes('/register') ||
             currentPath === '/' ||
-            currentPath.startsWith('/landing') ||
-            currentPath.startsWith('/about') ||
-            currentPath.startsWith('/leagueos');
+            currentPath.startsWith('/landing');
 
         if (!isAuthOrPublicPage) {
             navigate(`/${currentSlug}/login?reason=${reason}`, { replace: true });

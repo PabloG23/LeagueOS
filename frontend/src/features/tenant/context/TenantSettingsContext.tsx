@@ -103,10 +103,7 @@ export const TenantSettingsContext = createContext<TenantSettingsContextType>({
 
 export const TenantSettingsProvider = ({ children }: { children: React.ReactNode }) => {
     const location = useLocation();
-    const isMarketingRoute =
-        location.pathname === '/landing' ||
-        location.pathname === '/leagueos' ||
-        location.pathname === '/about';
+    const isMarketingRoute = location.pathname === '/landing';
 
     const [settings, setSettings] = useState<TenantSettings>(DEFAULT_SETTINGS);
     const [isLoading, setIsLoading] = useState(!isMarketingRoute);
@@ -141,11 +138,7 @@ export const TenantSettingsProvider = ({ children }: { children: React.ReactNode
         let requestInterceptor: number | undefined;
 
         const fetchSettings = async () => {
-            if (
-                location.pathname === '/landing' ||
-                location.pathname === '/leagueos' ||
-                location.pathname === '/about'
-            ) {
+            if (location.pathname === '/landing') {
                 setSettings(DEFAULT_SETTINGS);
                 setIsLoading(false);
                 return;
