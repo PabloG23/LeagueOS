@@ -24,6 +24,16 @@ public class IneExtractionResult {
     /** How the INE text is oriented in the image: NORMAL | ROTATED_90_CW | UPSIDE_DOWN | ROTATED_90_CCW */
     @JsonProperty("ine_rotation")
     private String ineRotation = "NORMAL";
+    /** How the person's face is oriented in the original image, independently of the INE text. */
+    @JsonProperty("face_rotation")
+    private String faceRotation;
+    /** Which image border (TOP | RIGHT | BOTTOM | LEFT) contains the "INSTITUTO NACIONAL ELECTORAL" header. */
+    @JsonProperty("header_edge")
+    private String headerEdge;
+    /** Which image border (TOP | RIGHT | BOTTOM | LEFT) the top of the cardholder's head/hair points toward. */
+    @JsonProperty("face_top_edge")
+    private String faceTopEdge;
+
     /** Legacy – kept for backward compat, no longer used for rotation logic */
     @JsonProperty("rotation_degrees")
     private Integer rotationDegrees = 0;

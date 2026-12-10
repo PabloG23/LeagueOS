@@ -18,6 +18,7 @@ import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -27,10 +28,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("IneExtractionService — Mocked Gemini OCR & Face Cropping Suite")
+@DisplayName("IneExtractionService — Two-Pass Gemini OCR & Upright Face Grounding Suite")
 class IneExtractionServiceTest {
 
     @Mock private RestClient restClient;
@@ -50,13 +51,12 @@ class IneExtractionServiceTest {
         ineExtractionService = new IneExtractionService("TEST_API_KEY", "gemini-3.6-flash", objectMapper);
         ReflectionTestUtils.setField(ineExtractionService, "restClient", restClient);
 
-        // Generate synthetic in-memory JPEG test image
         BufferedImage img = new BufferedImage(120, 120, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
         g.setColor(Color.BLUE);
         g.fillRect(0, 0, 120, 120);
         g.setColor(Color.RED);
-        g.fillOval(20, 20, 40, 50); // Simulated face area
+        g.fillOval(20, 20, 40, 50);
         g.dispose();
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -64,13 +64,22 @@ class IneExtractionServiceTest {
         sampleImageBytes = baos.toByteArray();
     }
 
-    private void mockGeminiResponse(String geminiJsonPayload) {
+    private void mockGeminiResponses(String firstPayload, String... nextPayloads) {
         when(restClient.post()).thenReturn(requestBodyUriSpec);
         when(requestBodyUriSpec.uri(anyString())).thenReturn(requestBodySpec);
         when(requestBodySpec.contentType(any(MediaType.class))).thenReturn(requestBodySpec);
         when(requestBodySpec.body(any(Object.class))).thenReturn(requestBodySpec);
         when(requestBodySpec.retrieve()).thenReturn(responseSpec);
-        when(responseSpec.body(byte[].class)).thenReturn(geminiJsonPayload.getBytes(StandardCharsets.UTF_8));
+
+        byte[][] restBytes = new byte[nextPayloads.length][];
+        for (int i = 0; i < nextPayloads.length; i++) {
+            restBytes[i] = nextPayloads[i].getBytes(StandardCharsets.UTF_8);
+        }
+        if (restBytes.length == 0) {
+            when(responseSpec.body(byte[].class)).thenReturn(firstPayload.getBytes(StandardCharsets.UTF_8));
+        } else {
+            when(responseSpec.body(byte[].class)).thenReturn(firstPayload.getBytes(StandardCharsets.UTF_8), restBytes);
+        }
     }
 
     private String buildGeminiCandidateJson(String jsonText) {
@@ -91,18 +100,14 @@ class IneExtractionServiceTest {
         """.formatted(jsonText.replace("\"", "\\\"").replace("\n", "\\n"));
     }
 
-    // =========================================================================
-    // extractDataFromIne — Success Cases
-    // =========================================================================
-
     @Nested
-    @DisplayName("extractDataFromIne — Successful Extractions")
-    class SuccessExtractions {
+    @DisplayName("extractDataFromIne — Two-Pass Orientation & Upright Face Cropping")
+    class TwoPassExtractions {
 
         @Test
-        @DisplayName("should extract INE data and crop upright face when orientation is NORMAL")
-        void extractsDataAndCropsFaceNormal() {
-            String ocrJson = """
+        @DisplayName("should extract INE data and crop upright square face when orientation is TOP")
+        void extractsDataAndCropsFaceTwoPassUpright() throws IOException {
+            String pass1Json = """
             {
               "nombre": "CARLOS",
               "apellido_paterno": "GONZÁLEZ",
@@ -111,12 +116,22 @@ class IneExtractionServiceTest {
               "clave_elector": "GZPRCL88031509H100",
               "sexo": "H",
               "fecha_nacimiento": "1984-01-12",
-              "ine_rotation": "NORMAL",
-              "face_box": { "x": 0.1, "y": 0.1, "w": 0.3, "h": 0.3 }
+              "header_edge": "TOP",
+              "face_top_edge": "TOP"
+            }
+            """;
+            String pass2Json = """
+            {
+              "face_detected": true,
+              "head_top_edge": "TOP",
+              "eyes_point": [350, 250],
+              "chin_point": [550, 250],
+              "face_box_2d": [200, 150, 600, 350],
+              "photo_box_2d": [150, 100, 700, 420]
             }
             """;
 
-            mockGeminiResponse(buildGeminiCandidateJson(ocrJson));
+            mockGeminiResponses(buildGeminiCandidateJson(pass1Json), buildGeminiCandidateJson(pass2Json));
 
             IneExtractionResult result = ineExtractionService.extractDataFromIne(sampleImageBytes.clone(), "image/jpeg");
 
@@ -127,35 +142,162 @@ class IneExtractionServiceTest {
             assertThat(result.getCurp()).isEqualTo("PERO840112HDFRRB06");
             assertThat(result.getFechaNacimiento()).isEqualTo(LocalDate.of(1984, 1, 12));
             assertThat(result.getCroppedFaceBytes()).isNotNull();
+
+            BufferedImage avatar = ImageIO.read(new ByteArrayInputStream(result.getCroppedFaceBytes()));
+            assertThat(avatar.getWidth()).isEqualTo(avatar.getHeight());
         }
 
         @Test
-        @DisplayName("should rotate image and transform face_box for ROTATED_90_CW")
-        void handlesRotation90CW() {
-            String ocrJson = """
+        @DisplayName("should rotate 90° CW portrait INE upright (header_edge=RIGHT -> 270° CW) before Pass 2 face crop")
+        void rotatesSideways90CwIneUprightBeforeCropping() throws IOException {
+            // Build a 100x200 portrait image representing a 90° CW rotated INE:
+            // In a 90° CW image, the top of the head (BLUE hair) is on the RIGHT (x=50..100, y=20..80),
+            // and the chin (RED chin) is on the LEFT (x=0..50, y=20..80).
+            BufferedImage sidewaysImg = new BufferedImage(100, 200, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = sidewaysImg.createGraphics();
+            g.setColor(Color.DARK_GRAY);
+            g.fillRect(0, 0, 100, 200);
+            g.setColor(Color.RED);   // Chin (on left in rotated photo -> should end up at BOTTOM after 270° CW)
+            g.fillRect(10, 20, 40, 60);
+            g.setColor(Color.BLUE);  // Hair/forehead (on right in rotated photo -> should end up at TOP after 270° CW)
+            g.fillRect(50, 20, 40, 60);
+            g.dispose();
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            ImageIO.write(sidewaysImg, "png", baos);
+
+            String pass1Json = """
             {
-              "nombre": "MARÍA",
-              "apellido_paterno": "LÓPEZ",
+              "nombre": "PABLO ERIK",
+              "apellido_paterno": "GONZALEZ",
+              "apellido_materno": "CARRASCO",
               "curp": "PERO840112HDFRRB06",
-              "sexo": "M",
-              "fecha_nacimiento": "1984-01-12",
-              "ine_rotation": "ROTATED_90_CW",
-              "face_box": { "x": 0.2, "y": 0.2, "w": 0.4, "h": 0.4 }
+              "header_edge": "RIGHT",
+              "face_top_edge": "RIGHT"
+            }
+            """;
+            // After 270° CW rotation, image becomes 200x100 upright:
+            // x in [20..80] -> x_norm [100..400]; y in [10..90] -> y_norm [100..900] (BLUE on top y=100..500, RED on bottom y=500..900)
+            String pass2Json = """
+            {
+              "face_detected": true,
+              "head_top_edge": "TOP",
+              "eyes_point": [350, 250],
+              "chin_point": [750, 250],
+              "face_box_2d": [100, 100, 900, 400],
+              "photo_box_2d": [50, 50, 950, 480]
             }
             """;
 
-            mockGeminiResponse(buildGeminiCandidateJson(ocrJson));
+            mockGeminiResponses(buildGeminiCandidateJson(pass1Json), buildGeminiCandidateJson(pass2Json));
 
-            IneExtractionResult result = ineExtractionService.extractDataFromIne(sampleImageBytes.clone(), "image/jpeg");
+            IneExtractionResult result = ineExtractionService.extractDataFromIne(baos.toByteArray(), "image/png");
+            BufferedImage avatar = ImageIO.read(new ByteArrayInputStream(result.getCroppedFaceBytes()));
 
-            assertThat(result).isNotNull();
-            assertThat(result.getCroppedFaceBytes()).isNotNull();
+            assertThat(avatar.getWidth()).isEqualTo(avatar.getHeight());
+            int topCenterRgb = avatar.getRGB(avatar.getWidth() / 2, avatar.getHeight() / 4);
+            int bottomCenterRgb = avatar.getRGB(avatar.getWidth() / 2, (avatar.getHeight() * 3) / 4);
+
+            // Top of avatar MUST be BLUE (hair/forehead) and bottom MUST be RED (chin)
+            assertThat(topCenterRgb & 0xff).isGreaterThan((topCenterRgb >> 16) & 0xff);
+            assertThat((bottomCenterRgb >> 16) & 0xff).isGreaterThan(bottomCenterRgb & 0xff);
         }
 
         @Test
-        @DisplayName("should rotate image and transform face_box for ROTATED_90_CCW and UPSIDE_DOWN")
-        void handlesRotations90CCWAndUpsideDown() {
-            String ocrJson1 = """
+        @DisplayName("should self-heal when Pass 1 misclassifies CW vs CCW leaving face upside-down in Pass 2")
+        void selfHealsUpsideDownFaceDetectedViaLandmarksInPass2() throws IOException {
+            // Start with an upside-down face: RED (chin) at TOP (y=0..50), BLUE (hair) at BOTTOM (y=50..100)
+            BufferedImage upsideDownImg = new BufferedImage(100, 100, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = upsideDownImg.createGraphics();
+            g.setColor(Color.RED);  // Chin currently at top!
+            g.fillRect(0, 0, 100, 50);
+            g.setColor(Color.BLUE); // Hair currently at bottom!
+            g.fillRect(0, 50, 100, 50);
+            g.dispose();
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            ImageIO.write(upsideDownImg, "png", baos);
+
+            // Suppose Pass 1 mistakenly claimed header_edge=TOP (missed the 180° inversion!)
+            String pass1Json = """
+            {
+              "nombre": "PABLO",
+              "curp": "PERO840112HDFRRB06",
+              "header_edge": "TOP",
+              "face_top_edge": "TOP"
+            }
+            """;
+            // Pass 2 sees eyes at y=700 (below chin!) and chin at y=250 (above eyes!) -> dy = -450 -> 180° inversion!
+            String pass2InvertedJson = """
+            {
+              "face_detected": true,
+              "head_top_edge": "BOTTOM",
+              "eyes_point": [700, 500],
+              "chin_point": [250, 500],
+              "face_box_2d": [100, 100, 900, 900],
+              "photo_box_2d": [0, 0, 1000, 1000]
+            }
+            """;
+            // After self-healing 180° flip, retry Pass 2 confirms upright (eyes y=300, chin y=750)
+            String pass2RetryUprightJson = """
+            {
+              "face_detected": true,
+              "head_top_edge": "TOP",
+              "eyes_point": [300, 500],
+              "chin_point": [750, 500],
+              "face_box_2d": [100, 100, 900, 900],
+              "photo_box_2d": [0, 0, 1000, 1000]
+            }
+            """;
+
+            mockGeminiResponses(
+                    buildGeminiCandidateJson(pass1Json),
+                    buildGeminiCandidateJson(pass2InvertedJson),
+                    buildGeminiCandidateJson(pass2RetryUprightJson)
+            );
+
+            IneExtractionResult result = ineExtractionService.extractDataFromIne(baos.toByteArray(), "image/png");
+            BufferedImage avatar = ImageIO.read(new ByteArrayInputStream(result.getCroppedFaceBytes()));
+
+            // After 180° auto-heal, BLUE (hair) MUST now be at TOP and RED (chin) at BOTTOM!
+            int topRgb = avatar.getRGB(avatar.getWidth() / 2, avatar.getHeight() / 4);
+            int bottomRgb = avatar.getRGB(avatar.getWidth() / 2, (avatar.getHeight() * 3) / 4);
+            assertThat(topRgb & 0xff).isGreaterThan((topRgb >> 16) & 0xff);
+            assertThat((bottomRgb >> 16) & 0xff).isGreaterThan(bottomRgb & 0xff);
+        }
+
+        @Test
+        @DisplayName("should reject anomalous wide horizontal strip (text region instead of face)")
+        void rejectsWideHorizontalTextStripBox() {
+            String pass1Json = """
+            {
+              "nombre": "PABLO",
+              "curp": "PERO840112HDFRRB06",
+              "header_edge": "TOP",
+              "face_top_edge": "TOP"
+            }
+            """;
+            // Wide 3:1 horizontal strip (w=750, h=220 -> aspect 3.4 > 1.9) like CLAVE DE ELECTOR / CURP block
+            String pass2BadTextBox = """
+            {
+              "face_detected": true,
+              "head_top_edge": "TOP",
+              "eyes_point": [650, 500],
+              "chin_point": [750, 500],
+              "face_box_2d": [600, 150, 820, 900]
+            }
+            """;
+
+            mockGeminiResponses(buildGeminiCandidateJson(pass1Json), buildGeminiCandidateJson(pass2BadTextBox));
+
+            IneExtractionResult result = ineExtractionService.extractDataFromIne(sampleImageBytes.clone(), "image/jpeg");
+            assertThat(result.getCroppedFaceBytes()).isNull();
+        }
+
+        @Test
+        @DisplayName("should preserve backward compatibility when legacy single-pass face_box is returned")
+        void supportsLegacySinglePassFallback() {
+            String legacyJson = """
             {
               "nombre": "JUAN",
               "curp": "PERO840112HDFRRB06",
@@ -164,28 +306,11 @@ class IneExtractionServiceTest {
             }
             """;
 
-            mockGeminiResponse(buildGeminiCandidateJson(ocrJson1));
+            mockGeminiResponses(buildGeminiCandidateJson(legacyJson));
             IneExtractionResult r1 = ineExtractionService.extractDataFromIne(sampleImageBytes.clone(), null);
             assertThat(r1.getCroppedFaceBytes()).isNotNull();
-
-            String ocrJson2 = """
-            {
-              "nombre": "JUAN",
-              "curp": "PERO840112HDFRRB06",
-              "ine_rotation": "UPSIDE_DOWN",
-              "face_box": { "x": 0.1, "y": 0.1, "w": 0.3, "h": 0.3 }
-            }
-            """;
-
-            mockGeminiResponse(buildGeminiCandidateJson(ocrJson2));
-            IneExtractionResult r2 = ineExtractionService.extractDataFromIne(sampleImageBytes.clone(), "image/png");
-            assertThat(r2.getCroppedFaceBytes()).isNotNull();
         }
     }
-
-    // =========================================================================
-    // extractDataFromIne — CURP Sanitization & Swapping
-    // =========================================================================
 
     @Nested
     @DisplayName("extractDataFromIne — CURP Sanitization")
@@ -194,7 +319,6 @@ class IneExtractionServiceTest {
         @Test
         @DisplayName("should auto-correct noisy CURP OCR using cleanAndRepair")
         void autoCorrectsCurpWithMetadata() {
-            // Noisy CURP with letter 'O' instead of digit '0' in birth year
             String ocrJson = """
             {
               "nombre": "ORIBE",
@@ -202,14 +326,13 @@ class IneExtractionServiceTest {
               "curp": "PERO84O112HDFRRB01",
               "sexo": "H",
               "fecha_nacimiento": "1984-01-12",
-              "ine_rotation": "NORMAL"
+              "header_edge": "TOP"
             }
             """;
 
-            mockGeminiResponse(buildGeminiCandidateJson(ocrJson));
+            mockGeminiResponses(buildGeminiCandidateJson(ocrJson));
 
             IneExtractionResult result = ineExtractionService.extractDataFromIne(sampleImageBytes.clone(), "image/jpeg");
-
             assertThat(result.getCurp()).isEqualTo("PERO840112HDFRRB06");
         }
 
@@ -226,17 +349,12 @@ class IneExtractionServiceTest {
             }
             """;
 
-            mockGeminiResponse(buildGeminiCandidateJson(ocrJson));
+            mockGeminiResponses(buildGeminiCandidateJson(ocrJson));
 
             IneExtractionResult result = ineExtractionService.extractDataFromIne(sampleImageBytes.clone(), "image/jpeg");
-
             assertThat(result.getCurp()).isEqualTo("PERO840112HDFRRB06");
         }
     }
-
-    // =========================================================================
-    // Error Handling & Retries
-    // =========================================================================
 
     @Nested
     @DisplayName("Error Handling and Model Fallbacks")
@@ -258,7 +376,6 @@ class IneExtractionServiceTest {
             when(requestBodySpec.body(any(Object.class))).thenReturn(requestBodySpec);
             when(requestBodySpec.retrieve()).thenReturn(responseSpec);
 
-            // First call fails, second call succeeds
             when(responseSpec.body(byte[].class))
                     .thenThrow(new RuntimeException("503 Service Unavailable"))
                     .thenReturn(buildGeminiCandidateJson(ocrJson).getBytes(StandardCharsets.UTF_8));
@@ -287,8 +404,7 @@ class IneExtractionServiceTest {
         @Test
         @DisplayName("should throw BusinessRuleException when candidates array is empty")
         void throwsWhenNoCandidates() {
-            String emptyCandidatesJson = "{\"candidates\": []}";
-            mockGeminiResponse(emptyCandidatesJson);
+            mockGeminiResponses("{\"candidates\": []}");
 
             assertThatThrownBy(() -> ineExtractionService.extractDataFromIne(sampleImageBytes.clone(), "image/jpeg"))
                     .isInstanceOf(BusinessRuleException.class)
@@ -305,7 +421,7 @@ class IneExtractionServiceTest {
             }
             """;
 
-            mockGeminiResponse(buildGeminiCandidateJson(ocrJson));
+            mockGeminiResponses(buildGeminiCandidateJson(ocrJson));
 
             assertThatThrownBy(() -> ineExtractionService.extractDataFromIne(sampleImageBytes.clone(), "image/jpeg"))
                     .isInstanceOf(BusinessRuleException.class)
