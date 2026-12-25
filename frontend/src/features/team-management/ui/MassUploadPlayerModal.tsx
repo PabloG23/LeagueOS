@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { X, Upload, Save, AlertCircle, FileSpreadsheet, Download } from 'lucide-react';
+import { X, Upload, Save, AlertCircle, FileSpreadsheet, Download, Trash2 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 interface ParsedPlayer {
@@ -119,8 +119,10 @@ export const MassUploadPlayerModal = ({ isOpen, onClose, onSave, requireJerseyNu
         }
     };
 
+    const isRowEmpty = (p: ParsedPlayer) => !p.firstName?.trim() && !p.lastName?.trim();
+
     const handleSave = async () => {
-        const validPlayers = parsedData.filter(p => !p._error);
+        const validPlayers = parsedData.filter(p => !isRowEmpty(p) && !p._error);
         if (validPlayers.length === 0) {
             setUploadError("No hay jugadores válidos para guardar.");
             return;
@@ -154,14 +156,20 @@ export const MassUploadPlayerModal = ({ isOpen, onClose, onSave, requireJerseyNu
             newData[index] = { ...newData[index], [field]: value };
         }
 
-        // Re-validate
+        // Re-validate (empty rows are ignored on save)
         let error: string | undefined = undefined;
-        if (!newData[index].firstName?.trim()) {
+        if (!isRowEmpty(newData[index]) && !newData[index].firstName?.trim()) {
             error = "Nombre es requerido";
         }
         newData[index]._error = error;
 
         setParsedData(newData);
+        if (uploadError) setUploadError(null);
+    };
+
+    const removeRow = (index: number) => {
+        setParsedData(prev => prev.filter((_, i) => i !== index));
+        if (uploadError) setUploadError(null);
     };
 
     return (
@@ -229,12 +237,17 @@ export const MassUploadPlayerModal = ({ isOpen, onClose, onSave, requireJerseyNu
                         </div>
                     ) : (
                         <div className="space-y-4">
-                            <div className="flex justify-between items-end border-b border-slate-200 pb-2">
+                            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 border-b border-slate-200 pb-3">
                                 <div>
                                     <h4 className="text-sm font-bold text-slate-800">Vista Previa de Jugadores</h4>
                                     <p className="text-xs text-slate-500">{parsedData.length} registros detectados. Puedes editar o completar dorsales directamente en esta tabla.</p>
                                 </div>
-                                <button type="button" onClick={() => setParsedData([])} className="text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors">
+                                <button
+                                    type="button"
+                                    onClick={() => setParsedData([])}
+                                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                                >
+                                    <Upload className="w-3.5 h-3.5" />
                                     Cargar otro archivo
                                 </button>
                             </div>
@@ -266,8 +279,23 @@ export const MassUploadPlayerModal = ({ isOpen, onClose, onSave, requireJerseyNu
                                                     <input type="text" value={row.jerseyNumber ?? ''} onChange={(e) => updateRow(i, 'jerseyNumber', e.target.value)}
                                                         className="w-full bg-transparent border-0 focus:ring-1 p-1 px-2 rounded text-center text-slate-600 font-mono focus:ring-blue-400" placeholder="--" />
                                                 </td>
-                                                <td className="p-3 text-center">
-                                                    {row._error && <div title={row._error}><AlertCircle className="w-4 h-4 text-red-500 inline-block" /></div>}
+                                                <td className="p-2 text-center whitespace-nowrap">
+                                                    <div className="inline-flex items-center justify-center gap-1.5">
+                                                        {row._error && (
+                                                            <div title={row._error}>
+                                                                <AlertCircle className="w-4 h-4 text-red-500 inline-block" />
+                                                            </div>
+                                                        )}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => removeRow(i)}
+                                                            title="Quitar fila"
+                                                            aria-label="Quitar fila"
+                                                            className="p-1 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                                                        >
+                                                            <Trash2 className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         ))}
@@ -283,12 +311,15 @@ export const MassUploadPlayerModal = ({ isOpen, onClose, onSave, requireJerseyNu
                         Cancelar
                     </button>
                     {parsedData.length > 0 && (
-                        <button type="button" onClick={handleSave} disabled={isSaving || parsedData.some(p => p._error)}
+                        <button
+                            type="button"
+                            onClick={handleSave}
+                            disabled={isSaving || parsedData.filter(p => !isRowEmpty(p)).length === 0 || parsedData.some(p => !isRowEmpty(p) && p._error)}
                             className="bg-[#22C55E] w-full sm:w-auto hover:bg-[#16a34a] text-white px-8 py-2.5 rounded-xl font-bold text-sm shadow-sm transition-all focus:ring-2 focus:ring-[#22C55E] focus:ring-offset-2 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                             {isSaving ? (
                                 <><div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" /> Importando...</>
                             ) : (
-                                <>Importar {parsedData.filter(p => !p._error).length} Jugadores</>
+                                <>Importar {parsedData.filter(p => !isRowEmpty(p) && !p._error).length} Jugadores</>
                             )}
                         </button>
                     )}

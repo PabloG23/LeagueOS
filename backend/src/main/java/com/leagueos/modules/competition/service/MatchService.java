@@ -19,8 +19,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -33,11 +39,29 @@ public class MatchService {
     private final TenantSettingsService tenantSettingsService;
     private final PlayoffService playoffService;
     private final com.leagueos.modules.registration.persistence.PlayerTournamentSuspensionRepository playerTournamentSuspensionRepository;
+    private final com.leagueos.modules.registration.persistence.SeasonRosterRepository seasonRosterRepository;
 
     @Transactional
     public void submitMatchReport(UUID matchId, List<MatchEvent> events) {
         Match match = matchRepository.findById(matchId)
                 .orElseThrow(() -> new ResourceNotFoundException("Match not found: " + matchId));
+
+        TenantSettings settings = tenantSettingsService.getCurrentSettings();
+        boolean trackTournamentDiscipline = settings != null
+                && settings.isEnableAccumulatedYellowSuspensions()
+                && playerTournamentSuspensionRepository != null;
+
+        Set<UUID> affectedPlayerIds = new HashSet<>();
+        if (trackTournamentDiscipline) {
+            List<MatchEvent> previousEvents = matchEventRepository.findByMatchId(matchId);
+            if (previousEvents != null) {
+                for (MatchEvent prev : previousEvents) {
+                    if (prev.getPlayer() != null && prev.getPlayer().getId() != null) {
+                        affectedPlayerIds.add(prev.getPlayer().getId());
+                    }
+                }
+            }
+        }
 
         matchEventRepository.deleteByMatchId(matchId);
         matchEventRepository.flush();
@@ -45,7 +69,6 @@ public class MatchService {
         int homeGoals = 0;
         int awayGoals = 0;
         boolean isDoubleForfeit = false;
-        TenantSettings settings = tenantSettingsService.getCurrentSettings();
 
         List<MatchEvent> eventsToSave = new ArrayList<>();
 
@@ -59,6 +82,10 @@ public class MatchService {
                 MatchEvent event = buildMatchEvent(eventRaw, match);
                 eventsToSave.add(event);
 
+                if (event.getPlayer() != null && event.getPlayer().getId() != null) {
+                    affectedPlayerIds.add(event.getPlayer().getId());
+                }
+
                 if (event.getEventType() == MatchEvent.MatchEventType.GOAL && event.getTeam() != null) {
                     if (match.getHomeTeam() != null && match.getHomeTeam().getId().equals(event.getTeam().getId())) {
                         homeGoals++;
@@ -67,16 +94,15 @@ public class MatchService {
                     }
                 }
 
-                if (event.getEventType() == MatchEvent.MatchEventType.RED_CARD) {
-                    applyAutoSuspension(event, match);
-                } else if (event.getEventType() == MatchEvent.MatchEventType.YELLOW_CARD) {
-                    applyYellowCardDiscipline(event, match, settings);
+                if (!trackTournamentDiscipline && event.getEventType() == MatchEvent.MatchEventType.RED_CARD) {
+                    applyLegacyRedCardSuspension(event, match);
                 }
             }
         }
 
         if (!eventsToSave.isEmpty()) {
             matchEventRepository.saveAll(eventsToSave);
+            matchEventRepository.flush();
         }
 
         match.setHomeScore(homeGoals);
@@ -84,6 +110,11 @@ public class MatchService {
         match.setStatus(Match.MatchStatus.FINISHED);
         match.setIsDoubleForfeit(isDoubleForfeit);
         matchRepository.save(match);
+
+        if (trackTournamentDiscipline) {
+            matchRepository.flush();
+            recalculateDisciplineForMatchTeams(match, settings, affectedPlayerIds);
+        }
 
         if (MatchStage.PLAYOFFS.equals(match.getStage()) && match.getPlayoffTie() != null) {
             playoffService.resolveTie(match.getPlayoffTie().getId());
@@ -143,6 +174,15 @@ public class MatchService {
         }
 
         Match savedMatch = matchRepository.save(match);
+
+        TenantSettings settings = tenantSettingsService.getCurrentSettings();
+        if (settings != null
+                && settings.isEnableAccumulatedYellowSuspensions()
+                && playerTournamentSuspensionRepository != null
+                && savedMatch.getStatus() == Match.MatchStatus.FINISHED) {
+            matchRepository.flush();
+            recalculateDisciplineForMatchTeams(savedMatch, settings, Set.of());
+        }
 
         if (MatchStage.PLAYOFFS.equals(savedMatch.getStage()) && savedMatch.getPlayoffTie() != null) {
             playoffService.resolveTie(savedMatch.getPlayoffTie().getId());
@@ -230,77 +270,188 @@ public class MatchService {
         return event;
     }
 
-    private void applyAutoSuspension(MatchEvent event, Match match) {
+    private void applyLegacyRedCardSuspension(MatchEvent event, Match match) {
         if (event.getPlayer() == null) return;
         Player player = playerRepository.findById(event.getPlayer().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Player not found: " + event.getPlayer().getId()));
         int suspensionDuration = event.getSuspensionMatchdays() != null ? event.getSuspensionMatchdays() : 1;
         int currentMatchday = match.getMatchday() != null ? match.getMatchday() : 0;
-        player.setSuspendedUntilMatchday(currentMatchday + suspensionDuration);
+        int targetUntil = currentMatchday + suspensionDuration;
+        int existingUntil = player.getSuspendedUntilMatchday() != null ? player.getSuspendedUntilMatchday() : 0;
+        player.setSuspendedUntilMatchday(Math.max(existingUntil, targetUntil));
         playerRepository.save(player);
+    }
 
-        // Also record tournament-level suspension for isolated tournament tracking (Metepec / leagues with accumulated discipline)
-        TenantSettings settings = tenantSettingsService.getCurrentSettings();
-        if (match.getSeason() != null && playerTournamentSuspensionRepository != null && settings != null && settings.isEnableAccumulatedYellowSuspensions()) {
-            com.leagueos.modules.registration.domain.PlayerTournamentSuspension pts = new com.leagueos.modules.registration.domain.PlayerTournamentSuspension();
-            pts.setTenantId(match.getTenantId());
-            pts.setPlayer(player);
-            pts.setSeason(match.getSeason());
-            pts.setTotalMatchesAssigned(suspensionDuration);
-            pts.setRemainingMatches(suspensionDuration);
-            pts.setReason(event.getNotes() != null && !event.getNotes().isBlank() ? event.getNotes() : "Tarjeta Roja");
-            playerTournamentSuspensionRepository.save(pts);
+    /**
+     * Event-sourced recalculation of suspensions across all tournaments (Liga + Copa) for every player
+     * involved in a match or belonging to the two competing teams.
+     * Guarantees exact remaining matches when:
+     * - a team has byes or postponed/deferred matches (served only by FINISHED team matches),
+     * - a match ends in default / forfeit (counts as served),
+     * - any past match report is edited or cards are removed (full deterministic replay),
+     * - any yellow card occurs in the same match as a red card (absorbed, does not count).
+     */
+    private void recalculateDisciplineForMatchTeams(Match match, TenantSettings settings, Set<UUID> initialPlayerIds) {
+        UUID tenantId = match.getTenantId();
+        Set<UUID> playerIds = new HashSet<>(initialPlayerIds);
 
-            check12MatchRule(player, match.getSeason().getId(), match.getTenantId());
+        if (seasonRosterRepository != null && match.getSeason() != null) {
+            if (match.getHomeTeam() != null) {
+                seasonRosterRepository.findByTeamIdAndSeasonId(match.getHomeTeam().getId(), match.getSeason().getId())
+                        .forEach(r -> {
+                            if (r.getPlayer() != null && r.getPlayer().getId() != null) {
+                                playerIds.add(r.getPlayer().getId());
+                            }
+                        });
+            }
+            if (match.getAwayTeam() != null) {
+                seasonRosterRepository.findByTeamIdAndSeasonId(match.getAwayTeam().getId(), match.getSeason().getId())
+                        .forEach(r -> {
+                            if (r.getPlayer() != null && r.getPlayer().getId() != null) {
+                                playerIds.add(r.getPlayer().getId());
+                            }
+                        });
+            }
+        }
+
+        for (UUID playerId : playerIds) {
+            recalculatePlayerDiscipline(playerId, tenantId, settings);
         }
     }
 
-    private void applyYellowCardDiscipline(MatchEvent event, Match match, TenantSettings settings) {
-        if (event.getPlayer() == null || match.getSeason() == null || settings == null) return;
-        if (!settings.isEnableAccumulatedYellowSuspensions()) return;
+    void recalculatePlayerDiscipline(UUID playerId, UUID tenantId, TenantSettings settings) {
+        if (playerTournamentSuspensionRepository == null) return;
+
+        Player player = playerRepository.findById(playerId).orElse(null);
+        if (player == null) return;
+
+        List<MatchEvent> allEvents = matchEventRepository.findEventsWithMatchDetailsByPlayerId(playerId);
+        List<MatchEvent> tenantFinishedEvents = allEvents == null ? List.of() : allEvents.stream()
+                .filter(e -> e.getMatch() != null
+                        && tenantId.equals(e.getMatch().getTenantId())
+                        && e.getMatch().getStatus() == Match.MatchStatus.FINISHED)
+                .toList();
+
+        Set<UUID> teamIds = new HashSet<>();
+        for (MatchEvent e : tenantFinishedEvents) {
+            if (e.getTeam() != null && e.getTeam().getId() != null) {
+                teamIds.add(e.getTeam().getId());
+            }
+        }
+        if (seasonRosterRepository != null) {
+            List<com.leagueos.modules.registration.domain.SeasonRoster> rosters = seasonRosterRepository.findByPlayerId(playerId);
+            if (rosters != null) {
+                for (var r : rosters) {
+                    if (tenantId.equals(r.getTenantId()) && r.getTeam() != null && r.getTeam().getId() != null) {
+                        teamIds.add(r.getTeam().getId());
+                    }
+                }
+            }
+        }
+
+        Map<UUID, List<MatchEvent>> eventsByMatch = tenantFinishedEvents.stream()
+                .collect(Collectors.groupingBy(e -> e.getMatch().getId()));
+
+        List<Match> finishedTeamMatches = teamIds.isEmpty()
+                ? List.of()
+                : matchRepository.findFinishedMatchesByTeamIdsAndTenant(teamIds, tenantId);
+
+        List<Match> sortedMatches = new ArrayList<>(finishedTeamMatches == null ? List.of() : finishedTeamMatches);
+        sortedMatches.sort(Comparator
+                .comparing((Match m) -> m.getMatchDate() != null ? m.getMatchDate() : m.getCreatedAt(),
+                        Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(m -> m.getMatchday() != null ? m.getMatchday() : 0)
+                .thenComparing(Match::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(Match::getId, Comparator.nullsLast(Comparator.naturalOrder())));
 
         int cardsPerSuspension = settings.getYellowCardsPerSuspension() > 0 ? settings.getYellowCardsPerSuspension() : 5;
-        int count = matchEventRepository.countYellowCardsByPlayerAndSeason(event.getPlayer().getId(), match.getSeason().getId()) + 1;
-
-        if (count % cardsPerSuspension == 0) {
-            Player player = playerRepository.findById(event.getPlayer().getId()).orElse(null);
-            if (player == null) return;
-
-            com.leagueos.modules.registration.domain.PlayerTournamentSuspension pts = new com.leagueos.modules.registration.domain.PlayerTournamentSuspension();
-            pts.setTenantId(match.getTenantId());
-            pts.setPlayer(player);
-            pts.setSeason(match.getSeason());
-            pts.setTotalMatchesAssigned(1);
-            pts.setRemainingMatches(1);
-            pts.setReason("Acumulación de " + count + " tarjetas amarillas");
-            playerTournamentSuspensionRepository.save(pts);
-
-            // Also increment matchday suspension for safety
-            int currentMatchday = match.getMatchday() != null ? match.getMatchday() : 0;
-            player.setSuspendedUntilMatchday(currentMatchday + 1);
-            playerRepository.save(player);
-
-            check12MatchRule(player, match.getSeason().getId(), match.getTenantId());
-        }
-    }
-
-    private void check12MatchRule(Player player, UUID seasonId, UUID tenantId) {
-        TenantSettings settings = tenantSettingsService.getCurrentSettings();
-        if (settings == null || !settings.isEnableAccumulatedYellowSuspensions()) return;
         int maxAllowed = settings.getMaxAccumulatedSuspensionMatchdays() > 0 ? settings.getMaxAccumulatedSuspensionMatchdays() : 12;
 
-        Integer totalAssigned = playerTournamentSuspensionRepository.sumTotalMatchesAssignedByPlayerAndSeason(player.getId(), seasonId);
-        if (totalAssigned != null && totalAssigned >= maxAllowed) {
-            // Rule of 12 reached: automatically ban player for the rest of this tournament
+        int effectiveYellows = 0;
+        int totalAssigned = 0;
+        List<com.leagueos.modules.registration.domain.PlayerTournamentSuspension> created = new ArrayList<>();
+
+        for (Match m : sortedMatches) {
+            // 1. Serve 1 match on active non-ban suspensions (covers regular, playoff, Copa, and default/forfeit)
+            for (var pts : created) {
+                if (!pts.isTournamentBanned() && pts.getRemainingMatches() > 0) {
+                    pts.setRemainingMatches(pts.getRemainingMatches() - 1);
+                }
+            }
+
+            // 2. Apply disciplinary events occurring in this match
+            List<MatchEvent> mEvents = eventsByMatch.getOrDefault(m.getId(), List.of());
+            List<MatchEvent> reds = mEvents.stream()
+                    .filter(e -> e.getEventType() == MatchEvent.MatchEventType.RED_CARD)
+                    .toList();
+
+            if (!reds.isEmpty()) {
+                // Any yellow card in the same match as a red card is absorbed and does NOT count
+                for (MatchEvent red : reds) {
+                    int duration = red.getSuspensionMatchdays() != null ? red.getSuspensionMatchdays() : 1;
+                    com.leagueos.modules.registration.domain.PlayerTournamentSuspension pts = new com.leagueos.modules.registration.domain.PlayerTournamentSuspension();
+                    pts.setTenantId(tenantId);
+                    pts.setPlayer(player);
+                    pts.setSeason(m.getSeason());
+                    pts.setSourceMatch(m);
+                    pts.setTotalMatchesAssigned(duration);
+                    pts.setRemainingMatches(duration);
+                    pts.setSuspendedUntilMatchday(null);
+                    pts.setReason(red.getNotes() != null && !red.getNotes().isBlank() ? red.getNotes() : "Tarjeta Roja");
+                    created.add(pts);
+                    totalAssigned += duration;
+                }
+            } else {
+                long yellowCount = mEvents.stream()
+                        .filter(e -> e.getEventType() == MatchEvent.MatchEventType.YELLOW_CARD)
+                        .count();
+                for (long i = 0; i < yellowCount; i++) {
+                    effectiveYellows++;
+                    if (effectiveYellows % cardsPerSuspension == 0) {
+                        com.leagueos.modules.registration.domain.PlayerTournamentSuspension pts = new com.leagueos.modules.registration.domain.PlayerTournamentSuspension();
+                        pts.setTenantId(tenantId);
+                        pts.setPlayer(player);
+                        pts.setSeason(m.getSeason());
+                        pts.setSourceMatch(m);
+                        pts.setTotalMatchesAssigned(1);
+                        pts.setRemainingMatches(1);
+                        pts.setSuspendedUntilMatchday(null);
+                        pts.setReason("Acumulación de " + effectiveYellows + " tarjetas amarillas");
+                        created.add(pts);
+                        totalAssigned += 1;
+                    }
+                }
+            }
+        }
+
+        // 3. Rule of 12 check (includes both red cards and yellow-card accumulation suspensions)
+        if (totalAssigned >= maxAllowed && !created.isEmpty()) {
+            var last = created.get(created.size() - 1);
             com.leagueos.modules.registration.domain.PlayerTournamentSuspension ban = new com.leagueos.modules.registration.domain.PlayerTournamentSuspension();
             ban.setTenantId(tenantId);
             ban.setPlayer(player);
-            ban.setSeason(matchRepository.findById(seasonId).map(Match::getSeason).orElse(null));
+            ban.setSeason(last.getSeason());
+            ban.setSourceMatch(last.getSourceMatch());
             ban.setRemainingMatches(999);
             ban.setTotalMatchesAssigned(999);
-            ban.setReason("Suspendido el resto del torneo por acumular " + totalAssigned + " partidos de suspensión (Regla de 12)");
+            ban.setSuspendedUntilMatchday(null);
+            ban.setReason("Suspendido por acumular " + totalAssigned + " partidos de suspensión (Regla de 12)");
             ban.setTournamentBanned(true);
-            playerTournamentSuspensionRepository.save(ban);
+            created.add(ban);
         }
+
+        playerTournamentSuspensionRepository.deleteByPlayerIdAndTenantId(playerId, tenantId);
+        playerTournamentSuspensionRepository.flush();
+        if (!created.isEmpty()) {
+            playerTournamentSuspensionRepository.saveAll(created);
+        }
+
+        boolean isBanned = created.stream().anyMatch(com.leagueos.modules.registration.domain.PlayerTournamentSuspension::isTournamentBanned);
+        int remainingTotal = created.stream()
+                .filter(pts -> !pts.isTournamentBanned())
+                .mapToInt(com.leagueos.modules.registration.domain.PlayerTournamentSuspension::getRemainingMatches)
+                .sum();
+        player.setSuspendedUntilMatchday((isBanned || remainingTotal > 0) ? Integer.MAX_VALUE : null);
+        playerRepository.save(player);
     }
 }

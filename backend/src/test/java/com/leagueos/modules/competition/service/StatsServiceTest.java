@@ -513,7 +513,7 @@ class StatsServiceTest {
             UUID playerId = UUID.randomUUID();
 
             when(matchEventRepository.countEventsByPlayerIdAndEventType(playerId, MatchEvent.MatchEventType.GOAL)).thenReturn(5);
-            when(matchEventRepository.countEventsByPlayerIdAndEventType(playerId, MatchEvent.MatchEventType.YELLOW_CARD)).thenReturn(2);
+            when(matchEventRepository.countEffectiveYellowCardsByPlayerId(playerId)).thenReturn(2);
             when(matchEventRepository.countEventsByPlayerIdAndEventType(playerId, MatchEvent.MatchEventType.RED_CARD)).thenReturn(1);
             when(matchEventRepository.countMatchesByPlayerIdAndEventType(playerId, MatchEvent.MatchEventType.APPEARANCE)).thenReturn(8);
 
@@ -532,7 +532,7 @@ class StatsServiceTest {
             UUID playerId = UUID.randomUUID();
 
             when(matchEventRepository.countEventsByPlayerIdAndEventType(playerId, MatchEvent.MatchEventType.GOAL)).thenReturn(3);
-            when(matchEventRepository.countEventsByPlayerIdAndEventType(playerId, MatchEvent.MatchEventType.YELLOW_CARD)).thenReturn(1);
+            when(matchEventRepository.countEffectiveYellowCardsByPlayerId(playerId)).thenReturn(1);
             when(matchEventRepository.countEventsByPlayerIdAndEventType(playerId, MatchEvent.MatchEventType.RED_CARD)).thenReturn(0);
             when(matchEventRepository.countMatchesByPlayerIdAndEventType(playerId, MatchEvent.MatchEventType.APPEARANCE)).thenReturn(0);
             when(matchEventRepository.countDistinctMatchesByPlayerId(playerId)).thenReturn(4);

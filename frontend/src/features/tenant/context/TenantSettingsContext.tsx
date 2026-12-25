@@ -13,6 +13,18 @@ export interface BoardMember {
     name: string;
 }
 
+export interface SanctionCatalogItem {
+    code: string;
+    description: string;
+}
+
+export interface RefereeSheetSanctionsCatalog {
+    cautionsTitle: string;
+    cautions: SanctionCatalogItem[];
+    expulsionsTitle: string;
+    expulsions: SanctionCatalogItem[];
+}
+
 export interface TenantSettings {
     tenantId?: string;
     name: string;
@@ -52,6 +64,7 @@ export interface TenantSettings {
     allowMultipleTeamsPerPlayer?: boolean;
     allowQuickScore?: boolean;
     enableTournamentTypeSelection?: boolean;
+    refereeSheetSanctionsCatalog?: RefereeSheetSanctionsCatalog;
 }
 
 const DEFAULT_SETTINGS: TenantSettings = {
@@ -276,6 +289,7 @@ export const TenantSettingsProvider = ({ children }: { children: React.ReactNode
                     enableAccumulatedYellowSuspensions: (responseData as any)?.enableAccumulatedYellowSuspensions ?? matchedTenant?.settings?.enableAccumulatedYellowSuspensions ?? DEFAULT_SETTINGS.enableAccumulatedYellowSuspensions,
                     enableTournamentTypeSelection: (responseData as any)?.enableTournamentTypeSelection ?? matchedTenant?.settings?.enableTournamentTypeSelection ?? DEFAULT_SETTINGS.enableTournamentTypeSelection,
                     tiebreakerOrder: (responseData as any)?.tiebreakerOrder ?? matchedTenant?.settings?.tiebreakerOrder ?? DEFAULT_SETTINGS.tiebreakerOrder,
+                    refereeSheetSanctionsCatalog: (responseData as any)?.refereeSheetSanctionsCatalog ?? matchedTenant?.settings?.refereeSheetSanctionsCatalog,
                     tenantId // <--- CRUCIAL: explicitly set tenantId
                 });
             } catch (error) {

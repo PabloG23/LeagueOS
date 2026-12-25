@@ -88,7 +88,7 @@ public class StatsService {
     @Transactional(readOnly = true)
     public PlayerProfileStatsDTO getPlayerProfileStats(UUID playerId) {
         int goals = matchEventRepository.countEventsByPlayerIdAndEventType(playerId, MatchEvent.MatchEventType.GOAL);
-        int yellowCards = matchEventRepository.countEventsByPlayerIdAndEventType(playerId, MatchEvent.MatchEventType.YELLOW_CARD);
+        int yellowCards = matchEventRepository.countEffectiveYellowCardsByPlayerId(playerId);
         int redCards = matchEventRepository.countEventsByPlayerIdAndEventType(playerId, MatchEvent.MatchEventType.RED_CARD);
 
         int matchesPlayed = matchEventRepository.countMatchesByPlayerIdAndEventType(playerId, MatchEvent.MatchEventType.APPEARANCE);

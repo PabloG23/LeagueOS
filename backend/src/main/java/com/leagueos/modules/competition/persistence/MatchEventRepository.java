@@ -73,19 +73,37 @@ public interface MatchEventRepository extends JpaRepository<MatchEvent, UUID> {
     @Query("SELECT e.player.id, COUNT(DISTINCT e.match.id) FROM MatchEvent e WHERE e.player.tenantId = :tenantId GROUP BY e.player.id")
     List<Object[]> countMatchesGroupedByPlayer(@Param("tenantId") UUID tenantId);
 
+    @Query("SELECT COUNT(e) FROM MatchEvent e JOIN e.match m " +
+           "WHERE e.player.id = :playerId AND e.eventType = 'YELLOW_CARD' " +
+           "AND NOT EXISTS (SELECT 1 FROM MatchEvent rc WHERE rc.match.id = m.id AND rc.player.id = :playerId AND rc.eventType = 'RED_CARD')")
+    int countEffectiveYellowCardsByPlayerId(@Param("playerId") UUID playerId);
+
+    @Query("SELECT e.player.id, COUNT(e) FROM MatchEvent e JOIN e.match m " +
+           "WHERE e.player.tenantId = :tenantId AND e.eventType = 'YELLOW_CARD' " +
+           "AND NOT EXISTS (SELECT 1 FROM MatchEvent rc WHERE rc.match.id = m.id AND rc.player.id = e.player.id AND rc.eventType = 'RED_CARD') " +
+           "GROUP BY e.player.id")
+    List<Object[]> countEffectiveYellowCardsGroupedByPlayer(@Param("tenantId") UUID tenantId);
+
     @Query("SELECT t.id, COUNT(e) FROM MatchEvent e JOIN e.match m JOIN e.team t " +
-           "WHERE (e.eventType = 'YELLOW_CARD' OR e.eventType = 'RED_CARD') AND m.season.id = :seasonId " +
+           "WHERE m.season.id = :seasonId AND (" +
+           "  e.eventType = 'RED_CARD' " +
+           "  OR (e.eventType = 'YELLOW_CARD' AND NOT EXISTS (" +
+           "    SELECT 1 FROM MatchEvent rc WHERE rc.match.id = m.id AND rc.player.id = e.player.id AND rc.eventType = 'RED_CARD'" +
+           "  ))" +
+           ") " +
            "GROUP BY t.id")
     List<Object[]> countTotalCardsByTeamForSeason(@Param("seasonId") UUID seasonId);
 
     @Query("SELECT new com.leagueos.modules.competition.api.dto.PlayerStatDTO(p.id, CONCAT(per.firstName, ' ', per.lastName), t.name, t.id, COUNT(e), 0) " +
            "FROM MatchEvent e JOIN e.match m JOIN e.player p JOIN p.person per JOIN e.team t " +
            "WHERE e.eventType = 'YELLOW_CARD' AND m.season.id IN :seasonIds " +
+           "AND NOT EXISTS (SELECT 1 FROM MatchEvent rc WHERE rc.match.id = m.id AND rc.player.id = p.id AND rc.eventType = 'RED_CARD') " +
            "GROUP BY p.id, per.firstName, per.lastName, t.name, t.id " +
            "ORDER BY COUNT(e) DESC")
     List<PlayerStatDTO> countYellowCardsByPlayerForSeason(@Param("seasonIds") List<UUID> seasonIds);
 
     @Query("SELECT COUNT(e) FROM MatchEvent e JOIN e.match m " +
-           "WHERE e.player.id = :playerId AND e.eventType = 'YELLOW_CARD' AND m.season.id = :seasonId")
+           "WHERE e.player.id = :playerId AND e.eventType = 'YELLOW_CARD' AND m.season.id = :seasonId " +
+           "AND NOT EXISTS (SELECT 1 FROM MatchEvent rc WHERE rc.match.id = m.id AND rc.player.id = :playerId AND rc.eventType = 'RED_CARD')")
     int countYellowCardsByPlayerAndSeason(@Param("playerId") UUID playerId, @Param("seasonId") UUID seasonId);
 }

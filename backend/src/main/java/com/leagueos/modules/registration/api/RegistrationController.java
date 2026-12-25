@@ -47,11 +47,15 @@ public class RegistrationController {
     @GetMapping("/teams/{teamId}/players")
     public List<PlayerResponse> getTeamPlayers(
             @RequestHeader(value = "X-Tenant-ID", required = false) UUID tenantId,
-            @PathVariable UUID teamId) {
+            @PathVariable UUID teamId,
+            @RequestParam(value = "seasonId", required = false) UUID seasonId) {
         if (tenantId != null) {
             TenantContext.setCurrentTenant(tenantId);
         }
         try {
+            if (seasonId != null) {
+                return registrationService.getPlayersByTeamAndSeason(teamId, seasonId);
+            }
             return registrationService.getPlayersByTeam(teamId);
         } finally {
             TenantContext.clear();

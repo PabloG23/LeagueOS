@@ -46,6 +46,7 @@ public class PlayerRegistrationService {
     private final SeasonRosterRepository seasonRosterRepository;
     private final com.leagueos.modules.competition.persistence.MatchEventRepository matchEventRepository;
     private final com.leagueos.modules.media.service.StorageService storageService;
+    private final com.leagueos.modules.registration.persistence.PlayerTournamentSuspensionRepository playerTournamentSuspensionRepository;
 
     @Transactional
     public void activatePlayer(UUID playerId, UUID expectedTeamId, Integer newJerseyNumber) {
@@ -551,8 +552,62 @@ public class PlayerRegistrationService {
 
     @Transactional(readOnly = true)
     public List<PlayerResponse> getPlayersByTeamAndSeason(UUID teamId, UUID seasonId) {
-        return seasonRosterRepository.findByTeamIdAndSeasonId(teamId, seasonId).stream()
-                .map(roster -> mapToResponse(roster.getPlayer(), roster))
+        List<SeasonRoster> rosters = seasonRosterRepository.findByTeamIdAndSeasonId(teamId, seasonId);
+        TenantSettings settings = null;
+        try {
+            settings = tenantSettingsService.getCurrentSettings();
+        } catch (Exception ignored) {
+        }
+
+        boolean useTournamentDiscipline = settings != null
+                && settings.isEnableAccumulatedYellowSuspensions()
+                && playerTournamentSuspensionRepository != null;
+
+        java.util.Map<UUID, List<com.leagueos.modules.registration.domain.PlayerTournamentSuspension>> activeSuspensionsByPlayer = java.util.Collections.emptyMap();
+        if (useTournamentDiscipline) {
+            UUID tenantId = com.leagueos.shared.context.TenantContext.getCurrentTenant();
+            List<com.leagueos.modules.registration.domain.PlayerTournamentSuspension> tenantSuspensions = tenantId != null
+                    ? playerTournamentSuspensionRepository.findActiveSuspensionsByTenant(tenantId)
+                    : playerTournamentSuspensionRepository.findActiveSuspensionsBySeason(seasonId);
+            if (tenantSuspensions != null && !tenantSuspensions.isEmpty()) {
+                activeSuspensionsByPlayer = tenantSuspensions.stream()
+                        .filter(s -> s.getPlayer() != null && s.getPlayer().getId() != null)
+                        .collect(Collectors.groupingBy(s -> s.getPlayer().getId()));
+            }
+        }
+
+        final var suspensionsMap = activeSuspensionsByPlayer;
+        return rosters.stream()
+                .map(roster -> {
+                    PlayerResponse response = mapToResponse(roster.getPlayer(), roster);
+                    if (useTournamentDiscipline && roster.getPlayer() != null) {
+                        List<com.leagueos.modules.registration.domain.PlayerTournamentSuspension> playerSuspensions =
+                                suspensionsMap.getOrDefault(roster.getPlayer().getId(), List.of());
+                        if (!playerSuspensions.isEmpty()) {
+                            boolean banned = playerSuspensions.stream()
+                                    .anyMatch(com.leagueos.modules.registration.domain.PlayerTournamentSuspension::isTournamentBanned);
+                            int remainingTotal = playerSuspensions.stream()
+                                    .filter(s -> !s.isTournamentBanned())
+                                    .mapToInt(com.leagueos.modules.registration.domain.PlayerTournamentSuspension::getRemainingMatches)
+                                    .sum();
+                            String reason = playerSuspensions.stream()
+                                    .filter(com.leagueos.modules.registration.domain.PlayerTournamentSuspension::isTournamentBanned)
+                                    .map(com.leagueos.modules.registration.domain.PlayerTournamentSuspension::getReason)
+                                    .findFirst()
+                                    .orElse(playerSuspensions.get(playerSuspensions.size() - 1).getReason());
+
+                            response.setTournamentBanned(banned);
+                            response.setRemainingSuspensionMatches(banned ? 999 : remainingTotal);
+                            response.setSuspendedUntilMatchday((banned || remainingTotal > 0) ? Integer.MAX_VALUE : null);
+                            response.setSuspensionReason(reason);
+                        } else {
+                            response.setTournamentBanned(false);
+                            response.setRemainingSuspensionMatches(0);
+                            response.setSuspendedUntilMatchday(null);
+                        }
+                    }
+                    return response;
+                })
                 .collect(Collectors.toList());
     }
 
@@ -728,6 +783,7 @@ public class PlayerRegistrationService {
         List<SeasonRoster> rosters = seasonRosterRepository.findByTenantId(tenantId);
         List<Object[]> eventCounts = matchEventRepository.countEventsGroupedByPlayerAndType(tenantId);
         List<Object[]> matchCounts = matchEventRepository.countMatchesGroupedByPlayer(tenantId);
+        List<Object[]> effectiveYellowCounts = matchEventRepository.countEffectiveYellowCardsGroupedByPlayer(tenantId);
 
         java.util.Map<UUID, java.util.Map<com.leagueos.modules.competition.domain.MatchEvent.MatchEventType, Integer>> playerEventsMap = new java.util.HashMap<>();
         for (Object[] row : eventCounts) {
@@ -735,6 +791,16 @@ public class PlayerRegistrationService {
             com.leagueos.modules.competition.domain.MatchEvent.MatchEventType type = (com.leagueos.modules.competition.domain.MatchEvent.MatchEventType) row[1];
             Number cnt = (Number) row[2];
             playerEventsMap.computeIfAbsent(pId, k -> new java.util.HashMap<>()).put(type, cnt != null ? cnt.intValue() : 0);
+        }
+
+        // Override YELLOW_CARD counts with effective yellow cards (excluding double-yellow expulsions)
+        java.util.Map<UUID, Integer> effectiveYellowMap = new java.util.HashMap<>();
+        if (effectiveYellowCounts != null) {
+            for (Object[] row : effectiveYellowCounts) {
+                UUID pId = (UUID) row[0];
+                Number cnt = (Number) row[1];
+                effectiveYellowMap.put(pId, cnt != null ? cnt.intValue() : 0);
+            }
         }
 
         java.util.Map<UUID, Integer> playerMatchesMap = new java.util.HashMap<>();
@@ -754,7 +820,7 @@ public class PlayerRegistrationService {
             var eventMap = playerEventsMap.getOrDefault(playerId, java.util.Collections.emptyMap());
 
             int goals = eventMap.getOrDefault(com.leagueos.modules.competition.domain.MatchEvent.MatchEventType.GOAL, 0);
-            int yellowCards = eventMap.getOrDefault(com.leagueos.modules.competition.domain.MatchEvent.MatchEventType.YELLOW_CARD, 0);
+            int yellowCards = effectiveYellowMap.getOrDefault(playerId, 0);
             int redCards = eventMap.getOrDefault(com.leagueos.modules.competition.domain.MatchEvent.MatchEventType.RED_CARD, 0);
             int appearances = eventMap.getOrDefault(com.leagueos.modules.competition.domain.MatchEvent.MatchEventType.APPEARANCE, 0);
 

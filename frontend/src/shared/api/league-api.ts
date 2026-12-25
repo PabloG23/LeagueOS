@@ -98,6 +98,9 @@ export interface Player {
     status?: string;
     profilePhotoUrl?: string;
     suspendedUntilMatchday?: number;
+    remainingSuspensionMatches?: number;
+    tournamentBanned?: boolean;
+    suspensionReason?: string;
 }
 
 export interface AdminPlayerDirectoryDTO {
@@ -122,6 +125,8 @@ export interface AdminPlayerDirectoryDTO {
     yellowCards: number;
     redCards: number;
     suspendedUntilMatchday?: number;
+    tournamentBanned?: boolean;
+    suspensionReason?: string;
 }
 
 export interface PlayerScorerDTO {
@@ -421,8 +426,11 @@ export const leagueApi = {
         api.patch(`/players/${playerId}/activate${jerseyNumber !== undefined ? `?jersey_number=${jerseyNumber}` : ''}`, {}, { headers: { 'X-Tenant-ID': tenantId } }),
     deactivatePlayer: (tenantId: string, playerId: string) => api.patch(`/players/${playerId}/deactivate`, {}, { headers: { 'X-Tenant-ID': tenantId } }),
     discardPlayerRoster: (tenantId: string, playerId: string) => api.delete(`/players/${playerId}/roster`, { headers: { 'X-Tenant-ID': tenantId } }),
-    getTeamPlayers: (tenantId: string, teamId: string) =>
-        api.get<Player[]>(`/registration/teams/${teamId}/players`, { headers: { 'X-Tenant-ID': tenantId } }),
+    getTeamPlayers: (tenantId: string, teamId: string, seasonId?: string) =>
+        api.get<Player[]>(`/registration/teams/${teamId}/players`, {
+            headers: { 'X-Tenant-ID': tenantId },
+            params: seasonId ? { seasonId } : undefined,
+        }),
 
     // Competition
     scheduleMatch: (tenantId: string, match: Partial<Match>) =>

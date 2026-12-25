@@ -1,5 +1,6 @@
 package com.leagueos.modules.registration.domain;
 
+import com.leagueos.modules.competition.domain.Match;
 import com.leagueos.modules.league.domain.Season;
 import com.leagueos.shared.infrastructure.persistence.BaseEntity;
 import jakarta.persistence.Column;
@@ -24,11 +25,18 @@ public class PlayerTournamentSuspension extends BaseEntity {
     @JoinColumn(name = "season_id", nullable = false)
     private Season season;
 
+    @ManyToOne
+    @JoinColumn(name = "source_match_id")
+    private Match sourceMatch;
+
     @Column(name = "remaining_matches", nullable = false)
     private int remainingMatches = 1;
 
     @Column(name = "total_matches_assigned", nullable = false)
     private int totalMatchesAssigned = 1;
+
+    @Column(name = "suspended_until_matchday")
+    private Integer suspendedUntilMatchday;
 
     @Column(name = "reason", nullable = false)
     private String reason;

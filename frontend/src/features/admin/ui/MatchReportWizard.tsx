@@ -233,6 +233,23 @@ export const MatchReportWizard = ({ match, homeRoster, awayRoster, homeTeamName,
     };
 
     const handleSubmit = async () => {
+        // Block submission if any player has 2+ yellow cards without being marked with a red card (expulsion)
+        const allPlayers = [...homeRoster, ...awayRoster];
+        const missingRedCardNames = Object.entries(events)
+            .filter(([, stats]) => stats.played && stats.yellowCards >= 2 && !stats.redCard)
+            .map(([pid]) => {
+                const p = allPlayers.find(pl => pl.id === pid);
+                return p ? `${p.firstName} ${p.lastName}`.trim() : 'un jugador';
+            });
+
+        if (missingRedCardNames.length > 0) {
+            showToast(
+                `Marca la tarjeta roja (expulsión) para ${missingRedCardNames.join(', ')} antes de guardar la cédula.`,
+                'error'
+            );
+            return;
+        }
+
         setIsSubmitting(true);
         const payload: any[] = []; // MatchEventDTO shape
 
@@ -330,8 +347,12 @@ export const MatchReportWizard = ({ match, homeRoster, awayRoster, homeTeamName,
                         return false;
                     }
                 }
-                // Must not be suspended for this matchday
-                if (p.suspendedUntilMatchday && currentMatchday <= p.suspendedUntilMatchday) {
+                // Must not be suspended or tournament-banned for this matchday
+                if (
+                    p.tournamentBanned ||
+                    (p.remainingSuspensionMatches != null && p.remainingSuspensionMatches > 0) ||
+                    (p.suspendedUntilMatchday && currentMatchday <= p.suspendedUntilMatchday)
+                ) {
                     const stats = events[p.id];
                     if (!stats?.played && !stats?.goals && !stats?.yellowCards && !stats?.redCard) {
                         return false;
@@ -503,6 +524,20 @@ export const MatchReportWizard = ({ match, homeRoster, awayRoster, homeTeamName,
                                             </div>
                                         </div>
                                     </div>
+
+                                    {/* Warning when player has 2+ yellows without red card */}
+                                    {stats.yellowCards >= 2 && !stats.redCard && (
+                                        <div className="bg-amber-50 border-t border-amber-200 px-4 py-2 text-xs font-bold text-amber-900 flex items-center justify-between gap-2">
+                                            <span>Doble amarilla detectada: marca la tarjeta Roja para registrar la expulsión.</span>
+                                            <button
+                                                type="button"
+                                                onClick={() => updateStats(player.id, { redCard: true, suspensionMatchdays: stats.suspensionMatchdays || 1 })}
+                                                className="shrink-0 bg-red-600 hover:bg-red-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer"
+                                            >
+                                                Marcar Roja
+                                            </button>
+                                        </div>
+                                    )}
 
                                     {/* Red Card Expanded Panel */}
                                     {stats.redCard && (

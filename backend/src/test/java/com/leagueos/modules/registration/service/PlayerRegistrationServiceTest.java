@@ -61,6 +61,7 @@ class PlayerRegistrationServiceTest {
     @Mock private SeasonRosterRepository seasonRosterRepository;
     @Mock private MatchEventRepository matchEventRepository;
     @Mock private StorageService storageService;
+    @Mock private com.leagueos.modules.registration.persistence.PlayerTournamentSuspensionRepository playerTournamentSuspensionRepository;
 
     @InjectMocks
     private PlayerRegistrationService playerRegistrationService;

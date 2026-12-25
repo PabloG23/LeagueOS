@@ -32,5 +32,11 @@ public interface MatchRepository extends JpaRepository<Match, UUID> {
            "WHERE m.season.id = :seasonId AND m.status = 'FINISHED' " +
            "ORDER BY m.matchDate ASC")
     List<MatchResultSummaryDTO> findFinishedMatchSummariesBySeasonId(@Param("seasonId") UUID seasonId);
+    @Query("SELECT m FROM Match m " +
+           "WHERE m.tenantId = :tenantId AND m.status = 'FINISHED' " +
+           "AND (m.homeTeam.id IN :teamIds OR m.awayTeam.id IN :teamIds)")
+    List<Match> findFinishedMatchesByTeamIdsAndTenant(
+            @Param("teamIds") java.util.Collection<UUID> teamIds,
+            @Param("tenantId") UUID tenantId);
 }
 

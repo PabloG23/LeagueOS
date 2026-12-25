@@ -533,8 +533,8 @@ export const MatchResultsView = () => {
             }
 
             const [homeRes, awayRes] = await Promise.all([
-                leagueApi.getTeamPlayers(settings.tenantId, homeId).catch(() => ({ data: [] })),
-                leagueApi.getTeamPlayers(settings.tenantId, awayId).catch(() => ({ data: [] })),
+                leagueApi.getTeamPlayers(settings.tenantId, homeId, selectedSeasonId || undefined).catch(() => ({ data: [] })),
+                leagueApi.getTeamPlayers(settings.tenantId, awayId, selectedSeasonId || undefined).catch(() => ({ data: [] })),
             ]);
             setHomeRoster(homeRes.data || []);
             setAwayRoster(awayRes.data || []);
@@ -566,8 +566,8 @@ export const MatchResultsView = () => {
                 const awayId = m.awayTeam?.id || m.awayTeamId;
                 if (!homeId || !awayId) throw new Error("Missing team IDs");
                 const [homeRes, awayRes] = await Promise.all([
-                    leagueApi.getTeamPlayers(settings.tenantId, homeId),
-                    leagueApi.getTeamPlayers(settings.tenantId, awayId),
+                    leagueApi.getTeamPlayers(settings.tenantId, homeId, selectedSeasonId || undefined),
+                    leagueApi.getTeamPlayers(settings.tenantId, awayId, selectedSeasonId || undefined),
                 ]);
                 homeRoster = homeRes.data || [];
                 awayRoster = awayRes.data || [];
@@ -585,6 +585,7 @@ export const MatchResultsView = () => {
                 leagueName: settings.name,
                 leagueLogoUrl: settings.logoUrl,
                 refereeName: m.referee?.name,
+                sanctionsCatalog: settings.refereeSheetSanctionsCatalog,
             });
 
             showToast("Cédula PDF generada y descargada con éxito.", "success");

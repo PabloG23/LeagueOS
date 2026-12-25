@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, Search, ArrowLeft, Upload, Printer, Loader2, AlertCircle, CheckCircle2, UserX, Clock, ChevronDown, ChevronUp, FileCheck2, X, Shirt, Users, FileSpreadsheet } from 'lucide-react';
+import { Plus, Search, ArrowLeft, Upload, Printer, Loader2, AlertCircle, CheckCircle2, UserX, Clock, ChevronDown, ChevronUp, FileCheck2, X, Shirt, Users, FileSpreadsheet, LogOut } from 'lucide-react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { TeamDashboardLayout } from './TeamDashboardLayout';
 import { AdminDashboardLayout } from '../../admin/ui/AdminDashboardLayout';
@@ -156,11 +156,13 @@ export const RosterDashboard = () => {
     const Layout = isAdminMode ? AdminDashboardLayout : (isTeamRepMode ? TeamDashboardLayout : PublicTeamLayout);
 
     const [isLoading, setIsLoading] = useState(false);
+    const [noActiveSeason, setNoActiveSeason] = useState(false);
     const { settings } = useTenantSettings();
 
     const fetchRoster = async (showLoading = true) => {
         if (!settings?.tenantId) return;
         if (showLoading) setIsLoading(true);
+        setNoActiveSeason(false);
         try {
             // Fetch all teams to find the team name
             const { data: allTeams } = await leagueApi.getTeams(settings.tenantId);
@@ -216,7 +218,14 @@ export const RosterDashboard = () => {
                 setTeamRep({ name: 'Sin Asignar', phone: null });
                 setPlayers([]);
             }
-        } catch (error) {
+        } catch (error: any) {
+            const status = error?.response?.status;
+            const msg = String(error?.response?.data?.message || '').toLowerCase();
+            if (status === 404 && (msg.includes('torneo activo') || msg.includes('season'))) {
+                setNoActiveSeason(true);
+                setPlayers([]);
+                return;
+            }
             console.error("Error fetching roster data:", error);
             showToast("Error al cargar la plantilla", "error");
         } finally {
@@ -400,7 +409,7 @@ export const RosterDashboard = () => {
 
         if (activePlayersCount + parsedPlayers.length > maxActivePlayers) {
             const errorMsg = isTeamRepRestricted
-                ? REP_LIMIT_MSG
+                ? 'Solo puedes subir 20 jugadores de inicio. Acota tu archivo Excel y, si quieres subir más de 20 jugadores, contacta al administrador de la liga.'
                 : `No se pueden registrar ${parsedPlayers.length} jugadores. El equipo tiene ${activePlayersCount} activos y el límite es ${maxActivePlayers}.`;
             showToast(errorMsg, 'error');
             throw new Error(errorMsg);
@@ -429,7 +438,7 @@ export const RosterDashboard = () => {
     const pendingFilteredPlayers = filteredPlayers.filter(p => p.status === 'PENDING_VERIFICATION');
 
     // Permissions
-    const canEdit = !isPublicMode && (!isTeamRepMode || !!resolvedTeamId);
+    const canEdit = !isPublicMode && !noActiveSeason && (!isTeamRepMode || !!resolvedTeamId);
 
     const renderPlayerCard = (player: ExtendedPlayer) => (
         <div key={player.id} className="cursor-pointer" onClick={() => {
@@ -573,6 +582,54 @@ export const RosterDashboard = () => {
                     )}
                 </div>
 
+                {noActiveSeason ? (
+                    <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm px-6 pt-4 pb-8 sm:pt-6 sm:pb-10 text-center max-w-xl mx-auto my-6 overflow-hidden">
+                        <div className="mx-auto w-56 h-48 sm:w-64 sm:h-52 flex items-center justify-center overflow-hidden mb-1">
+                            <img
+                                src="/empty-no-season.jpg"
+                                alt="Balón de fútbol ponchado"
+                                className="w-full h-full object-contain scale-[1.55] mix-blend-multiply select-none"
+                            />
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold mb-3">
+                            <Clock className="w-3.5 h-3.5" />
+                            Torneo pendiente de creación
+                        </span>
+                        <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                            {isAdminMode
+                                ? 'Aún no hay un torneo activo'
+                                : 'Aún no hay un torneo creado para tu equipo'}
+                        </h2>
+                        <p className="text-sm sm:text-base text-slate-500 mt-2.5 leading-relaxed max-w-md mx-auto">
+                            {isAdminMode
+                                ? 'Debes crear e iniciar un torneo antes de registrar o gestionar jugadores en la plantilla de este equipo.'
+                                : 'Tus credenciales ya están listas, pero el administrador de la liga todavía no ha creado o iniciado el torneo. Contáctalo para que te avise cuando ya puedas registrar a tus jugadores.'}
+                        </p>
+                        {isAdminMode ? (
+                            <Link
+                                to={`/${location.pathname.split('/')[1] || 'ligaNuestroDeporte'}/admin/seasons`}
+                                className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-all shadow-sm"
+                            >
+                                Ir a Torneos
+                            </Link>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const leagueSlug = location.pathname.split('/')[1] || 'ligaNuestroDeporte';
+                                    localStorage.clear();
+                                    sessionStorage.clear();
+                                    window.location.replace(`/${leagueSlug}/login`);
+                                }}
+                                className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-all shadow-sm"
+                            >
+                                <LogOut className="w-4 h-4" />
+                                Cerrar sesión
+                            </button>
+                        )}
+                    </div>
+                ) : (
+                <>
                 {/* Banner de alerta de límite alcanzado para delegados en Metepec */}
                 {isTeamRepRestricted && activePlayersCount >= 20 && (
                     <div className="mb-6 p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-center gap-3 text-amber-800 dark:text-amber-300 shadow-sm animate-fadeIn">
@@ -764,6 +821,8 @@ export const RosterDashboard = () => {
                             </div>
                         )}
                     </div>
+                </>
+                )}
 
                 {/* Add/Verify Player (Admin/Rep) */}
                 {canEdit && (

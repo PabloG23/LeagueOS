@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Match, Player } from '@/shared/api/league-api';
+import type { RefereeSheetSanctionsCatalog } from '@/features/tenant/context/TenantSettingsContext';
 
 export interface GenerateRefereeSheetParams {
     match: Match;
@@ -12,6 +13,7 @@ export interface GenerateRefereeSheetParams {
     leagueName?: string;
     leagueLogoUrl?: string;
     refereeName?: string;
+    sanctionsCatalog?: RefereeSheetSanctionsCatalog;
 }
 
 /**
@@ -58,7 +60,12 @@ export const generateRefereeMatchSheetPDF = async ({
     leagueName = 'Liga Deportiva',
     leagueLogoUrl,
     refereeName,
+    sanctionsCatalog,
 }: GenerateRefereeSheetParams) => {
+    const hasSanctionsCatalog = Boolean(
+        sanctionsCatalog &&
+        (sanctionsCatalog.cautions.length > 0 || sanctionsCatalog.expulsions.length > 0)
+    );
     // 1. Initialize jsPDF in Letter Landscape
     const doc = new jsPDF({
         orientation: 'landscape',
@@ -252,6 +259,8 @@ export const generateRefereeMatchSheetPDF = async ({
         // Filtrar estrictamente solo jugadores activos y no suspendidos
         const activePlayers = roster.filter((p) => {
             if (p.status && p.status.toUpperCase() !== 'ACTIVE') return false;
+            if (p.tournamentBanned) return false;
+            if (p.remainingSuspensionMatches != null && p.remainingSuspensionMatches > 0) return false;
             if (p.suspendedUntilMatchday && targetMatchday <= p.suspendedUntilMatchday) {
                 return false;
             }
@@ -268,17 +277,20 @@ export const generateRefereeMatchSheetPDF = async ({
         });
 
         const rows = sorted.map((p) => [
-            p.jerseyNumber != null ? String(p.jerseyNumber) : '-',
+            p.jerseyNumber != null ? String(p.jerseyNumber) : (hasSanctionsCatalog ? '' : '-'),
             `${p.firstName} ${p.lastName}`.trim().toUpperCase(),
             '[  ]', // J
             '',     // G
-            '[  ]', // TA
-            '[  ]', // TR
+            hasSanctionsCatalog ? '' : '[  ]', // TA
+            hasSanctionsCatalog ? '' : '[  ]', // TR
         ]);
 
         // Add 2 blank rows for write-ins
+        const blankRow = hasSanctionsCatalog
+            ? ['', '', '[  ]', '', '', '']
+            : ['', '', '[  ]', '', '[  ]', '[  ]'];
         for (let i = 0; i < 2; i++) {
-            rows.push(['', '', '[  ]', '', '[  ]', '[  ]']);
+            rows.push([...blankRow]);
         }
 
         return rows;
@@ -289,19 +301,32 @@ export const generateRefereeMatchSheetPDF = async ({
 
     // Balance row count so tables are visually aligned
     const maxRowCount = Math.max(homeRows.length, awayRows.length);
+    const padRow = hasSanctionsCatalog
+        ? ['', '', '[  ]', '', '', '']
+        : ['', '', '[  ]', '', '[  ]', '[  ]'];
     while (homeRows.length < maxRowCount) {
-        homeRows.push(['', '', '[  ]', '', '[  ]', '[  ]']);
+        homeRows.push([...padRow]);
     }
     while (awayRows.length < maxRowCount) {
-        awayRows.push(['', '', '[  ]', '', '[  ]', '[  ]']);
+        awayRows.push([...padRow]);
     }
 
     // Dynamic sizing based on row count to strictly fit in available height
-    // Available height between start of table (Y=27) and footer (Y=182) is ~155 mm
-    const availableTableHeight = 153;
-    const calculatedRowHeight = Math.min(4.8, Math.max(3.2, (availableTableHeight - 5) / maxRowCount));
-    const fontSize = calculatedRowHeight < 3.8 ? 6.2 : (calculatedRowHeight < 4.4 ? 6.8 : 7.2);
-    const cellPadding = calculatedRowHeight < 3.8 ? 0.35 : 0.55;
+    // Standard footer starts at Y=184 (~153 mm available); with sanctions catalog starts at Y=160 (~129 mm available)
+    const availableTableHeight = hasSanctionsCatalog ? 129 : 153;
+    const tableBottomMargin = hasSanctionsCatalog ? 58 : 28;
+    const calculatedRowHeight = Math.min(4.8, Math.max(3.1, (availableTableHeight - 5) / maxRowCount));
+    const fontSize = calculatedRowHeight < 3.7 ? 6.0 : (calculatedRowHeight < 4.4 ? 6.8 : 7.2);
+    const cellPadding = calculatedRowHeight < 3.7 ? 0.3 : 0.55;
+
+    const getCodeRangeLabel = (items?: { code: string }[]) => {
+        if (!items || items.length === 0) return '';
+        if (items.length === 1) return ` (${items[0].code})`;
+        return ` (${items[0].code}-${items[items.length - 1].code})`;
+    };
+
+    const taHeader = hasSanctionsCatalog ? `TA${getCodeRangeLabel(sanctionsCatalog?.cautions)}` : 'TA';
+    const trHeader = hasSanctionsCatalog ? `TR${getCodeRangeLabel(sanctionsCatalog?.expulsions)}` : 'TR';
 
     const headers = [
         [
@@ -309,19 +334,28 @@ export const generateRefereeMatchSheetPDF = async ({
             { content: 'NOMBRE DEL JUGADOR', styles: { halign: 'left' as const } },
             { content: 'J', styles: { halign: 'center' as const } },
             { content: 'G', styles: { halign: 'center' as const } },
-            { content: 'TA', styles: { halign: 'center' as const } },
-            { content: 'TR', styles: { halign: 'center' as const } },
+            { content: taHeader, styles: { halign: 'center' as const } },
+            { content: trHeader, styles: { halign: 'center' as const } },
         ],
     ];
 
-    const columnStyles = {
-        0: { cellWidth: 8, halign: 'center' as const },
-        1: { cellWidth: 77, halign: 'left' as const },
-        2: { cellWidth: 10, halign: 'center' as const },
-        3: { cellWidth: 10, halign: 'center' as const },
-        4: { cellWidth: 10, halign: 'center' as const },
-        5: { cellWidth: 10, halign: 'center' as const },
-    };
+    const columnStyles = hasSanctionsCatalog
+        ? {
+              0: { cellWidth: 8, halign: 'center' as const },
+              1: { cellWidth: 73, halign: 'left' as const },
+              2: { cellWidth: 9, halign: 'center' as const },
+              3: { cellWidth: 9, halign: 'center' as const },
+              4: { cellWidth: 13, halign: 'center' as const },
+              5: { cellWidth: 13, halign: 'center' as const },
+          }
+        : {
+              0: { cellWidth: 8, halign: 'center' as const },
+              1: { cellWidth: 77, halign: 'left' as const },
+              2: { cellWidth: 10, halign: 'center' as const },
+              3: { cellWidth: 10, halign: 'center' as const },
+              4: { cellWidth: 10, halign: 'center' as const },
+              5: { cellWidth: 10, halign: 'center' as const },
+          };
 
     // Draw Team Banners
     // Home Team Banner
@@ -350,7 +384,7 @@ export const generateRefereeMatchSheetPDF = async ({
         head: headers,
         body: homeRows,
         startY: tableStartY,
-        margin: { left: homeStartX, right: pageWidth - (homeStartX + tableWidth), top: 6, bottom: 28 },
+        margin: { left: homeStartX, right: pageWidth - (homeStartX + tableWidth), top: 6, bottom: tableBottomMargin },
         tableWidth: tableWidth,
         theme: 'grid',
         pageBreak: 'avoid',
@@ -384,7 +418,7 @@ export const generateRefereeMatchSheetPDF = async ({
         head: headers,
         body: awayRows,
         startY: tableStartY,
-        margin: { left: awayStartX, right: margin, top: 6, bottom: 28 },
+        margin: { left: awayStartX, right: margin, top: 6, bottom: tableBottomMargin },
         tableWidth: tableWidth,
         theme: 'grid',
         pageBreak: 'avoid',
@@ -414,63 +448,197 @@ export const generateRefereeMatchSheetPDF = async ({
     doc.setPage(1);
 
     // --- BOTTOM SECTION (FIXED AT THE BOTTOM OF THE SINGLE PAGE) ---
-    const footerStartY = 184; // Leaves 31.9 mm to the bottom of the 215.9 mm page
+    if (hasSanctionsCatalog && sanctionsCatalog) {
+        const footerStartY = 160; // Leaves 55.9 mm to the bottom of the 215.9 mm page
 
-    // 1. Final Score Bar
-    doc.setFillColor(241, 245, 249); // slate-100
-    doc.setDrawColor(203, 213, 225);
-    doc.roundedRect(margin, footerStartY, contentWidth, 6, 1, 1, 'FD');
+        // 1. Final Score & Autogol Bar
+        doc.setFillColor(241, 245, 249); // slate-100
+        doc.setDrawColor(203, 213, 225);
+        doc.setLineWidth(0.2);
+        doc.roundedRect(margin, footerStartY, contentWidth, 6, 1, 1, 'FD');
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.5);
-    doc.setTextColor(30, 41, 59);
-    doc.text(
-        `MARCADOR FINAL:     [  LOCAL:  _______  ]        vs        [  VISITANTE:  _______  ]`,
-        pageWidth / 2,
-        footerStartY + 4.2,
-        { align: 'center' }
-    );
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(30, 41, 59);
+        doc.text('AUTOGOL LOCAL: _______', margin + 3, footerStartY + 4.0);
+        doc.text(
+            'MARCADOR FINAL:    [  LOCAL: _______  ]     vs     [  VISITANTE: _______  ]',
+            pageWidth / 2,
+            footerStartY + 4.0,
+            { align: 'center' }
+        );
+        doc.text('AUTOGOL VISITANTE: _______', pageWidth - margin - 3, footerStartY + 4.0, { align: 'right' });
 
-    // 2. Observations & Incidents Box
-    const obsY = footerStartY + 7.5;
-    const obsHeight = 11;
-    doc.setFillColor(255, 255, 255);
-    doc.setDrawColor(203, 213, 225);
-    doc.roundedRect(margin, obsY, contentWidth, obsHeight, 1, 1, 'FD');
+        // 2. Sanctions Catalog (Side by Side: Cautions Left, Expulsions Right)
+        const catalogY = footerStartY + 7.5; // 167.5 mm
+        const catalogHeight = 27.0;          // ends at 194.5 mm
+        const catalogGap = 3.0;
+        const catalogBoxWidth = (contentWidth - catalogGap) / 2; // 131.2 mm each
+        const catalogHeaderHeight = 4.4;
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7);
-    doc.setTextColor(71, 85, 105);
-    doc.text('INCIDENCIAS / OBSERVACIONES DEL CUERPO ARBITRAL:', margin + 3, obsY + 3.2);
+        const renderCatalogBox = (
+            boxX: number,
+            title: string,
+            items: { code: string; description: string }[]
+        ) => {
+            // Outer container
+            doc.setFillColor(255, 255, 255);
+            doc.setDrawColor(203, 213, 225);
+            doc.setLineWidth(0.2);
+            doc.roundedRect(boxX, catalogY, catalogBoxWidth, catalogHeight, 1, 1, 'FD');
 
-    doc.setFont('helvetica', 'normal');
-    doc.setDrawColor(226, 232, 240);
-    // Draw 2 handwriting guide lines
-    doc.line(margin + 3, obsY + 6.2, margin + contentWidth - 3, obsY + 6.2);
-    doc.line(margin + 3, obsY + 9.5, margin + contentWidth - 3, obsY + 9.5);
+            // Header bar
+            doc.setFillColor(241, 245, 249);
+            doc.rect(boxX + 0.15, catalogY + 0.15, catalogBoxWidth - 0.3, catalogHeaderHeight, 'F');
+            doc.setDrawColor(203, 213, 225);
+            doc.setLineWidth(0.15);
+            doc.line(boxX, catalogY + catalogHeaderHeight, boxX + catalogBoxWidth, catalogY + catalogHeaderHeight);
 
-    // 3. Validation Signatures (3 Columns)
-    const sigY = obsY + obsHeight + 2;
-    const sigColWidth = contentWidth / 3;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.2);
+            doc.setTextColor(30, 41, 59);
+            doc.text(fitText(doc, title, catalogBoxWidth - 4), boxX + catalogBoxWidth / 2, catalogY + 3.0, {
+                align: 'center',
+            });
 
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
-    doc.setTextColor(51, 65, 85);
+            // Catalog rows
+            const maxRows = Math.max(items.length, 8);
+            const itemsAreaHeight = catalogHeight - catalogHeaderHeight - 0.6;
+            const rowStep = itemsAreaHeight / maxRows;
 
-    // Captain Local
-    const sig1CenterX = margin + sigColWidth * 0.5;
-    doc.line(sig1CenterX - 24, sigY + 4.5, sig1CenterX + 24, sigY + 4.5);
-    doc.text('Firma Capitán Local', sig1CenterX, sigY + 7.8, { align: 'center' });
+            items.forEach((item, idx) => {
+                const rowTopY = catalogY + catalogHeaderHeight + 0.3 + idx * rowStep;
+                const baselineY = rowTopY + rowStep * 0.72;
 
-    // Main Referee
-    const sig2CenterX = margin + sigColWidth * 1.5;
-    doc.line(sig2CenterX - 24, sigY + 4.5, sig2CenterX + 24, sigY + 4.5);
-    doc.text('Firma Árbitro Central', sig2CenterX, sigY + 7.8, { align: 'center' });
+                if (idx > 0) {
+                    doc.setDrawColor(241, 245, 249);
+                    doc.setLineWidth(0.1);
+                    doc.line(boxX + 1.5, rowTopY, boxX + catalogBoxWidth - 1.5, rowTopY);
+                }
 
-    // Captain Away
-    const sig3CenterX = margin + sigColWidth * 2.5;
-    doc.line(sig3CenterX - 24, sigY + 4.5, sig3CenterX + 24, sigY + 4.5);
-    doc.text('Firma Capitán Visitante', sig3CenterX, sigY + 7.8, { align: 'center' });
+                const codeLabel = `${item.code}.-`;
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(6.0);
+                doc.setTextColor(15, 23, 42);
+                doc.text(codeLabel, boxX + 2.2, baselineY);
+
+                const codeWidth = doc.getTextWidth(codeLabel);
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(51, 65, 85);
+                const descMaxWidth = catalogBoxWidth - codeWidth - 5.5;
+                doc.text(fitText(doc, item.description, descMaxWidth), boxX + 2.2 + codeWidth + 1.2, baselineY);
+            });
+        };
+
+        renderCatalogBox(margin, sanctionsCatalog.cautionsTitle, sanctionsCatalog.cautions);
+        renderCatalogBox(
+            margin + catalogBoxWidth + catalogGap,
+            sanctionsCatalog.expulsionsTitle,
+            sanctionsCatalog.expulsions
+        );
+
+        // 3. Bottom Strip: Observations (Left) + Validation Signatures (Right)
+        const bottomStripY = catalogY + catalogHeight + 1.5; // 196.0 mm
+        const bottomStripHeight = 14.0;                      // ends at 210.0 mm
+        const obsWidth = 148.0;
+        const stripGap = 4.0;
+        const sigsStartX = margin + obsWidth + stripGap;
+        const sigsTotalWidth = contentWidth - obsWidth - stripGap; // 113.4 mm
+
+        // Observations Box
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(203, 213, 225);
+        doc.setLineWidth(0.2);
+        doc.roundedRect(margin, bottomStripY, obsWidth, bottomStripHeight, 1, 1, 'FD');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6.5);
+        doc.setTextColor(71, 85, 105);
+        doc.text('INCIDENCIAS / OBSERVACIONES DEL CUERPO ARBITRAL:', margin + 2.5, bottomStripY + 3.0);
+
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.15);
+        doc.line(margin + 2.5, bottomStripY + 6.2, margin + obsWidth - 2.5, bottomStripY + 6.2);
+        doc.line(margin + 2.5, bottomStripY + 9.4, margin + obsWidth - 2.5, bottomStripY + 9.4);
+        doc.line(margin + 2.5, bottomStripY + 12.6, margin + obsWidth - 2.5, bottomStripY + 12.6);
+
+        // 3 Signatures on the right
+        const sigColWidth = sigsTotalWidth / 3;
+        const sigHalfLine = Math.min(16, sigColWidth / 2 - 2.5);
+        const sigLineY = bottomStripY + 9.5;
+        const sigTextY = bottomStripY + 12.8;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(6.5);
+        doc.setTextColor(51, 65, 85);
+        doc.setDrawColor(100, 116, 139);
+        doc.setLineWidth(0.2);
+
+        const sigLabels = ['Firma Capitán Local', 'Firma Árbitro Central', 'Firma Capitán Visitante'];
+        sigLabels.forEach((label, idx) => {
+            const centerX = sigsStartX + sigColWidth * (idx + 0.5);
+            doc.line(centerX - sigHalfLine, sigLineY, centerX + sigHalfLine, sigLineY);
+            doc.text(label, centerX, sigTextY, { align: 'center' });
+        });
+    } else {
+        const footerStartY = 184; // Leaves 31.9 mm to the bottom of the 215.9 mm page
+
+        // 1. Final Score Bar
+        doc.setFillColor(241, 245, 249); // slate-100
+        doc.setDrawColor(203, 213, 225);
+        doc.roundedRect(margin, footerStartY, contentWidth, 6, 1, 1, 'FD');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(30, 41, 59);
+        doc.text(
+            `MARCADOR FINAL:     [  LOCAL:  _______  ]        vs        [  VISITANTE:  _______  ]`,
+            pageWidth / 2,
+            footerStartY + 4.2,
+            { align: 'center' }
+        );
+
+        // 2. Observations & Incidents Box
+        const obsY = footerStartY + 7.5;
+        const obsHeight = 11;
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(203, 213, 225);
+        doc.roundedRect(margin, obsY, contentWidth, obsHeight, 1, 1, 'FD');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.setTextColor(71, 85, 105);
+        doc.text('INCIDENCIAS / OBSERVACIONES DEL CUERPO ARBITRAL:', margin + 3, obsY + 3.2);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setDrawColor(226, 232, 240);
+        // Draw 2 handwriting guide lines
+        doc.line(margin + 3, obsY + 6.2, margin + contentWidth - 3, obsY + 6.2);
+        doc.line(margin + 3, obsY + 9.5, margin + contentWidth - 3, obsY + 9.5);
+
+        // 3. Validation Signatures (3 Columns)
+        const sigY = obsY + obsHeight + 2;
+        const sigColWidth = contentWidth / 3;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7);
+        doc.setTextColor(51, 65, 85);
+
+        // Captain Local
+        const sig1CenterX = margin + sigColWidth * 0.5;
+        doc.line(sig1CenterX - 24, sigY + 4.5, sig1CenterX + 24, sigY + 4.5);
+        doc.text('Firma Capitán Local', sig1CenterX, sigY + 7.8, { align: 'center' });
+
+        // Main Referee
+        const sig2CenterX = margin + sigColWidth * 1.5;
+        doc.line(sig2CenterX - 24, sigY + 4.5, sig2CenterX + 24, sigY + 4.5);
+        doc.text('Firma Árbitro Central', sig2CenterX, sigY + 7.8, { align: 'center' });
+
+        // Captain Away
+        const sig3CenterX = margin + sigColWidth * 2.5;
+        doc.line(sig3CenterX - 24, sigY + 4.5, sig3CenterX + 24, sigY + 4.5);
+        doc.text('Firma Capitán Visitante', sig3CenterX, sigY + 7.8, { align: 'center' });
+    }
 
     // 4. STRICT SINGLE PAGE ENFORCEMENT: Delete any excess pages if created
     while (doc.getNumberOfPages() > 1) {

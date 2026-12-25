@@ -17,4 +17,7 @@ public class PlayerResponse {
     private Integer jerseyNumber;
     private PlayerStatus status;
     private Integer suspendedUntilMatchday;
+    private Integer remainingSuspensionMatches;
+    private Boolean tournamentBanned;
+    private String suspensionReason;
 }
