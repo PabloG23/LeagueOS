@@ -28,9 +28,11 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class IneExtractionService {
@@ -40,12 +42,12 @@ public class IneExtractionService {
     private final RestClient restClient;
     private final String apiKey;
     private final ObjectMapper objectMapper;
+    private final List<String> models;
 
-    private static final List<String> MODELS = List.of(
-            "gemini-3.6-flash",             // Prioridad 1: Más rápido y alta disponibilidad
-            "gemini-3.7-flash",             // Respaldo 1: Modelo flash de última generación
-            "gemini-3.5-flash",             // Respaldo 2: Modelo estándar
-            "gemini-flash-latest"           // Respaldo 3: Alias dinámico más reciente
+    private static final List<String> FALLBACK_MODELS = List.of(
+            "gemini-3.8-flash",             // Prioridad 1: Flash más reciente y reemplazo oficial de 3.7
+            "gemini-3.6-flash",             // Respaldo 1: Generación previa estable (aún activa)
+            "gemini-flash-latest"           // Respaldo 2: Alias dinámico de último recurso
     );
 
     private static final int OCR_MAX_IMAGE_DIM = 1500;
@@ -131,7 +133,7 @@ public class IneExtractionService {
 
     public IneExtractionService(
             @Value("${gemini.api-key}") String apiKey,
-            @Value("${gemini.model:gemini-3.6-flash}") String model,
+            @Value("${gemini.model:gemini-3.8-flash}") String model,
             ObjectMapper objectMapper) {
         java.net.http.HttpClient httpClient = java.net.http.HttpClient.newBuilder()
                 .version(java.net.http.HttpClient.Version.HTTP_2)
@@ -143,6 +145,16 @@ public class IneExtractionService {
         this.restClient = RestClient.builder().requestFactory(requestFactory).build();
         this.apiKey = apiKey;
         this.objectMapper = objectMapper;
+        this.models = buildModelPriorityList(model);
+    }
+
+    private static List<String> buildModelPriorityList(String primaryModel) {
+        Set<String> ordered = new LinkedHashSet<>();
+        if (primaryModel != null && !primaryModel.isBlank()) {
+            ordered.add(primaryModel.trim());
+        }
+        ordered.addAll(FALLBACK_MODELS);
+        return List.copyOf(ordered);
     }
 
     public IneExtractionResult extractDataFromIne(byte[] imageBytes, String mimeType) {
@@ -156,7 +168,7 @@ public class IneExtractionService {
         String ocrMime = (fullResImg != null) ? "image/jpeg" : ((mimeType != null) ? mimeType : "image/jpeg");
 
         // Step 2: Pass 1 — Extract OCR text + physical border orientation
-        String ocrJsonText = callGeminiWithFallback(OCR_AND_ORIENTATION_PROMPT, ocrPayloadBytes, ocrMime, 256, true);
+        String ocrJsonText = callGeminiWithFallback(OCR_AND_ORIENTATION_PROMPT, ocrPayloadBytes, ocrMime, "LOW", true);
 
         try {
             IneExtractionResult result = objectMapper.readValue(ocrJsonText, IneExtractionResult.class);
@@ -186,7 +198,7 @@ public class IneExtractionService {
     private byte[] detectAndCropFaceTwoPass(BufferedImage candidateUpright, IneExtractionResult pass1Result, int pass1RotateCw) {
         try {
             byte[] previewBytes = downscaleForGemini(candidateUpright, FACE_DETECT_MAX_IMAGE_DIM);
-            String groundingJson = callGeminiWithFallback(FACE_GROUNDING_PROMPT, previewBytes, "image/jpeg", 256, false);
+            String groundingJson = callGeminiWithFallback(FACE_GROUNDING_PROMPT, previewBytes, "image/jpeg", "LOW", false);
 
             if (groundingJson != null) {
                 FaceGroundingResponse grounding = objectMapper.readValue(groundingJson, FaceGroundingResponse.class);
@@ -202,7 +214,7 @@ public class IneExtractionService {
 
                         // Re-run clean 2D detection on the now-guaranteed upright image so box_2d is in 0° space
                         byte[] retryPreview = downscaleForGemini(trulyUpright, FACE_DETECT_MAX_IMAGE_DIM);
-                        String retryJson = callGeminiWithFallback(FACE_GROUNDING_PROMPT, retryPreview, "image/jpeg", 256, false);
+                        String retryJson = callGeminiWithFallback(FACE_GROUNDING_PROMPT, retryPreview, "image/jpeg", "LOW", false);
                         if (retryJson != null) {
                             FaceGroundingResponse retryGrounding = objectMapper.readValue(retryJson, FaceGroundingResponse.class);
                             if (isValidBox2d(retryGrounding.getFaceBox2d()) && !Boolean.FALSE.equals(retryGrounding.getFaceDetected())) {
@@ -496,7 +508,7 @@ public class IneExtractionService {
     }
 
     @SuppressWarnings("unchecked")
-    private String callGeminiWithFallback(String prompt, byte[] imageBytes, String mimeType, int thinkingBudget, boolean throwOnExhaustion) {
+    private String callGeminiWithFallback(String prompt, byte[] imageBytes, String mimeType, String thinkingLevel, boolean throwOnExhaustion) {
         String base64Image = Base64.getEncoder().encodeToString(imageBytes);
         Map<String, Object> requestBody = Map.of(
                 "contents", List.of(
@@ -509,14 +521,13 @@ public class IneExtractionService {
                         ))
                 ),
                 "generationConfig", Map.of(
-                        "temperature", 0.0,
                         "responseMimeType", "application/json",
-                        "thinkingConfig", Map.of("thinkingBudget", thinkingBudget)
+                        "thinkingConfig", Map.of("thinkingLevel", thinkingLevel)
                 )
         );
 
         String responseString = null;
-        for (String currentModel : MODELS) {
+        for (String currentModel : models) {
             try {
                 String url = String.format(
                         "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s",

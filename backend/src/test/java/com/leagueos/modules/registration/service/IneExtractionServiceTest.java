@@ -48,7 +48,7 @@ class IneExtractionServiceTest {
         objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
 
-        ineExtractionService = new IneExtractionService("TEST_API_KEY", "gemini-3.6-flash", objectMapper);
+        ineExtractionService = new IneExtractionService("TEST_API_KEY", "gemini-3.8-flash", objectMapper);
         ReflectionTestUtils.setField(ineExtractionService, "restClient", restClient);
 
         BufferedImage img = new BufferedImage(120, 120, BufferedImage.TYPE_INT_RGB);
@@ -384,6 +384,52 @@ class IneExtractionServiceTest {
 
             assertThat(result).isNotNull();
             assertThat(result.getNombre()).isEqualTo("CARLOS");
+        }
+
+        @Test
+        @DisplayName("should prioritize configured gemini.model and fall back through active models without duplicates")
+        @SuppressWarnings("unchecked")
+        void prioritizesConfiguredModelAndUsesThinkingLevel() {
+            String ocrJson = """
+            {
+              "nombre": "LUIS",
+              "apellido_paterno": "GARCIA",
+              "apellido_materno": "DIAZ",
+              "curp": "GADL900101HDFRRN09",
+              "sexo": "H",
+              "fecha_nacimiento": "1990-01-01"
+            }
+            """;
+
+            java.util.List<String> calledUrls = new java.util.ArrayList<>();
+            java.util.concurrent.atomic.AtomicReference<java.util.Map<String, Object>> capturedBody =
+                    new java.util.concurrent.atomic.AtomicReference<>();
+
+            when(restClient.post()).thenReturn(requestBodyUriSpec);
+            when(requestBodyUriSpec.uri(anyString())).thenAnswer(inv -> {
+                calledUrls.add(inv.getArgument(0));
+                return requestBodySpec;
+            });
+            when(requestBodySpec.contentType(any(MediaType.class))).thenReturn(requestBodySpec);
+            when(requestBodySpec.body(any(Object.class))).thenAnswer(inv -> {
+                capturedBody.set(inv.getArgument(0));
+                return requestBodySpec;
+            });
+            when(requestBodySpec.retrieve()).thenReturn(responseSpec);
+            when(responseSpec.body(byte[].class))
+                    .thenThrow(new RuntimeException("503"))
+                    .thenReturn(buildGeminiCandidateJson(ocrJson).getBytes(StandardCharsets.UTF_8));
+
+            IneExtractionResult result = ineExtractionService.extractDataFromIne(sampleImageBytes.clone(), "image/jpeg");
+
+            assertThat(result.getNombre()).isEqualTo("LUIS");
+            assertThat(calledUrls.get(0)).contains("/models/gemini-3.8-flash:generateContent");
+            assertThat(calledUrls.get(1)).contains("/models/gemini-3.6-flash:generateContent");
+
+            java.util.Map<String, Object> genConfig = (java.util.Map<String, Object>) capturedBody.get().get("generationConfig");
+            assertThat(genConfig).doesNotContainKey("temperature");
+            java.util.Map<String, Object> thinkingConfig = (java.util.Map<String, Object>) genConfig.get("thinkingConfig");
+            assertThat(thinkingConfig).containsEntry("thinkingLevel", "LOW").doesNotContainKey("thinkingBudget");
         }
 
         @Test
