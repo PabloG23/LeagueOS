@@ -1,82 +1,57 @@
 # Gestión de Usuarios
 
-Administra las cuentas de acceso para los administradores de la liga, el cuerpo arbitral y los representantes de los equipos.
+Administra las cuentas de administradores, árbitros y representantes de equipo.
 
-**Ruta en el sistema:** Panel de Control → menú lateral → **Usuarios**
+**Ruta:** Panel de Control → menú lateral → **Usuarios**
 
-> Esta sección es de uso exclusivo del **Administrador de la Liga**.
-
----
-
-## Panel de Usuarios y Filtros
-
-Al entrar verás a todos los usuarios organizados con pestañas de filtro para encontrarlos rápidamente:
-
-* **Todos** — Muestra la totalidad de cuentas registradas en la liga.
-* **Admins** — Administradores con acceso total al Panel de Control.
-* **Árbitros** — Árbitros oficiales encargados de registrar y respaldar los partidos.
-* **Representantes** — Encargados de cada equipo con acceso a "Mi Plantilla".
-
-También dispones de un buscador general donde puedes escribir el **nombre**, **@usuario**, **teléfono** o **nombre del equipo**.
+> Uso exclusivo del **Administrador de la Liga**.
 
 ---
 
-## Cómo se crean los usuarios en LeagueOS
+## Vista general
 
-Dependiendo del rol que desempeñe cada persona:
+Las pestañas superiores segmentan las cuentas por rol (**Todos**, **Admins**, **Árbitros** y **Representantes**):
 
-### 1. Registrar un Administrador
-1. Haz clic en el botón **+ Administrador** (esquina superior derecha).
-2. Ingresa su **Nombre completo** y su **Teléfono** (10 dígitos).
-3. LeagueOS generará su usuario y contraseña temporal automáticamente (o puedes definirlos tú si lo prefieres).
-4. Guarda y comparte sus credenciales.
+![Gestión de Usuarios](assets/ligametepec/usuarios/01-gestion-usuarios.png)
 
-### 2. Registrar un Árbitro Oficial
-1. Haz clic en el botón **+ Árbitro**.
-2. Ingresa los datos del árbitro (nombre y teléfono).
-3. Guarda para generar su usuario de acceso al **Panel de Árbitro**.
-
-### 3. Cuentas de Representantes de Equipo
-Los representantes no se crean manualmente aquí: **se generan automáticamente al registrar un equipo en la sección [Equipos](equipos.md)** con el nombre y teléfono del representante. En esta vista de usuarios podrás consultar sus claves, enviárselas por WhatsApp o restablecer su acceso si lo requieren.
+1. **+ Administrador** — Crea una cuenta con acceso al Panel de Control.
+2. **+ Árbitro** — Registra a un árbitro y genera su acceso al [Panel de Árbitro](arbitros.md).
+3. **Buscador** — Filtra por nombre, `@usuario`, teléfono o equipo.
+4. **Enviar Accesos** — Abre WhatsApp con el mensaje prearmado (usuario, contraseña y enlace de ingreso).
+5. **Desactivar** — Suspende el acceso sin borrar el historial; puede reactivarse después.
 
 ---
 
-## Enviar credenciales por WhatsApp en 1 clic
+## Alta de cuentas por rol
 
-LeagueOS facilita enormemente la comunicación con tus árbitros y delegados:
+### Administrador
+Pulsa **+ Administrador**, ingresa **Nombre completo** y **Teléfono** (10 dígitos), y guarda para generar sus credenciales.
 
-* Cada tarjeta de usuario cuenta con un botón verde de **WhatsApp**.
-* Al hacer clic, se abre WhatsApp con un mensaje ya redactado que incluye:
-  * Saludo personalizado con su nombre
-  * Su rol en la liga
-  * Su **usuario** y su **contraseña**
-  * El **enlace directo para iniciar sesión** en la liga
-* Solo debes presionar enviar en tu teléfono o WhatsApp Web.
+### Árbitro
+Pulsa **+ Árbitro** y llena la ventana **Registrar Nuevo Árbitro**:
 
-También puedes usar los botones rápidos de **Copiar Usuario** y **Copiar Contraseña** si prefieres compartirlas por otro medio.
+![Ventana Registrar Nuevo Árbitro](assets/ligametepec/usuarios/02-nuevo-arbitro-modal.png)
+
+* **Fotografía** *(opcional)* — PNG, JPG o WEBP, máximo 10 MB.
+* **Nombre Completo** *(obligatorio)* — Ejemplo: `Juan Carlos Pérez Gómez`.
+* **Teléfono (WhatsApp)** *(opcional)* — Habilita el botón **Enviar Accesos** en su tarjeta.
+* Pulsa **Registrar Árbitro** para crear su usuario y contraseña.
+
+### Representante de equipo
+No se crea en esta pantalla: se genera automáticamente al dar de alta un club en [Equipos](equipos.md#alta-individual). Desde **Usuarios** únicamente administras su acceso.
+
+---
+
+## Compartir o restablecer credenciales
+
+Cada tarjeta ofrece controles rápidos en el bloque **Acceso Plataforma**:
+
+* **Copiar** (ícono junto al usuario o contraseña) — Copia el dato al portapapeles.
+* **Mostrar contraseña** (ícono de ojo) — Revela la clave durante **10 segundos**.
+* **Enviar Accesos** — Redacta automáticamente el mensaje de WhatsApp con rol, credenciales y enlace de la liga.
+* **Restablecer contraseña** (ícono de llave, esquina superior derecha) — Genera una nueva clave temporal.
 
 {% hint style="info" %}
-**Seguridad en contraseñas:** Por privacidad, las contraseñas se muestran ocultas con puntos. Si presionas el ícono del ojo 👁️ para ver la contraseña, esta se volverá a ocultar sola después de **10 segundos**.
+Por seguridad, las contraseñas permanecen ocultas y vuelven a enmascararse tras 10 segundos de visualización.
 {% endhint %}
-
----
-
-## Restablecer contraseña de un usuario
-
-Si un árbitro o representante olvidó su contraseña:
-
-1. Ubica su tarjeta en la lista de usuarios.
-2. Haz clic en el ícono de la llave 🔑 (**Restablecer contraseña**).
-3. LeagueOS generará una nueva clave temporal al instante.
-4. Puedes copiársela o enviársela directamente por WhatsApp.
-
----
-
-## Activar o desactivar usuarios
-
-Si una persona ya no forma parte de la liga o necesitas suspender su acceso de forma temporal:
-
-1. Ubica su tarjeta en la lista.
-2. Haz clic en el botón de encendido/apagado (ícono de encendido).
-3. Al desactivar la cuenta, el usuario no podrá iniciar sesión hasta que vuelvas a reactivarla.
 

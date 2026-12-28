@@ -1,78 +1,77 @@
 # Gestión de Equipos
 
-Registra y administra todos los equipos que forman parte de tu liga.
+Da de alta los clubes de la liga, administra sus plantillas y genera credenciales en PDF.
 
-**Ruta en el sistema:** Panel de Control → menú lateral → **Equipos**
-
----
-
-## Directorio General de Equipos
-
-Al entrar verás la pantalla **Directorio General de Equipos**, donde se organizan todos los clubes registrados en la liga:
-
-* **Equipos Activos** — Equipos habilitados para competir. Cada tarjeta muestra el escudo, el nombre, el representante asignado y la cantidad de jugadores registrados.
-* **Equipos Inactivos** — Equipos en pausa o dados de baja temporal. Conservan todo su historial y cuentan con un botón directo de **Reactivar Equipo**.
-
-Usa la barra de búsqueda superior para encontrar un equipo rápidamente por su **nombre** o por el **nombre de su representante**.
+**Ruta:** Panel de Control → menú lateral → **Equipos**
 
 ---
 
-## Registrar un nuevo equipo
+## Directorio general
 
-1. En la esquina superior derecha, haz clic en el botón azul **Registrar Equipo** (o usa **Carga Masiva** para importar varios desde un archivo Excel/CSV).
-2. Se abrirá la ventana **"Registrar Nuevo Equipo"** con los siguientes datos:
-   * **Escudo del Equipo** *(opcional)*: Arrastra o sube la imagen del logotipo (formatos JPG, PNG, WebP o SVG, máx. 20 MB). Si no tienes logo en ese momento, el sistema creará un escudo distintivo automáticamente.
-   * **Nombre del Equipo** *(obligatorio)*: Ejemplo: *Deportivo Central*, *Real San Lucas*.
-   * **Nombre del Representante** *(obligatorio)*: Nombre y apellido del encargado del equipo (solo letras y espacios).
-   * **Teléfono del Representante** *(obligatorio)*: Número a 10 dígitos. LeagueOS utilizará este número para generar automáticamente su cuenta de acceso y para que puedas compartirle sus claves por WhatsApp.
-3. Haz clic en **Registrar Equipo** para guardar.
+La pantalla **Directorio General de Equipos** agrupa los clubes en dos bloques: **Activos** (habilitados para competir) e **Inactivos** (en pausa, con historial conservado y botón **Reactivar Equipo**).
 
----
+![Directorio General de Equipos — Liga de Metepec](assets/ligametepec/equipos/02-directorio-equipos.png)
 
-## Gestionar la plantilla de un equipo
-
-Haz clic sobre la tarjeta de cualquier equipo activo para entrar a su vista de **Gestión de Plantilla**:
-
-* En la parte superior verás el escudo, nombre del equipo y el resumen de cupos (jugadores activos, inactivos y el límite máximo permitido).
-* Puedes usar la barra **"Buscar jugador por nombre..."** para filtrar en tiempo real.
-* Los jugadores están organizados en tres listas claras:
-  * **Activos** — Jugadores habilitados para jugar y aparecer en las listas de partidos.
-  * **Pendientes de verificación** — Jugadores registrados que esperan la aprobación del administrador.
-  * **Inactivos** — Jugadores dados de baja temporalmente.
-* Para regresar al catálogo general de equipos, haz clic en el enlace **← Volver a Equipos** en la esquina superior izquierda.
+1. **+ Registrar Equipo** — Alta individual de un club.
+2. **Carga Masiva** — Importación de varios clubes mediante Excel (`.xlsx`).
+3. **Buscador** — Filtra por nombre del equipo o del representante.
 
 ---
 
-## Agregar jugadores al equipo
+## Alta individual
 
-Desde la pantalla de plantilla del equipo tienes dos opciones:
+Pulsa **+ Registrar Equipo** y completa la ventana **Registrar Nuevo Equipo**:
 
-1. **Agregar Jugador** (botón azul): Abre el formulario individual donde puedes registrar si es jugador nacional (con foto o documento INE) o extranjero, su nombre, apellidos, fecha de nacimiento, CURP y número de dorsal (camiseta).
-2. **Carga Masiva** (botón blanco): Te permite subir una lista de varios jugadores de una sola vez mediante una plantilla.
+![Ventana Registrar Nuevo Equipo](assets/ligametepec/equipos/03-registrar-equipo-modal.png)
+
+1. **Escudo** *(opcional)* — Arrastra o selecciona una imagen (PNG, JPG, SVG o WebP, máximo 5 MB). Si omites este paso, el sistema genera un escudo genérico.
+2. **Nombre del Equipo** *(obligatorio)* — Ejemplo: `Deportivo Metepec FC`.
+3. **Representante** *(obligatorio)* — Nombre y apellido del encargado (solo letras y espacios).
+4. **Teléfono / WhatsApp** *(obligatorio)* — Diez dígitos. Se usa para crear automáticamente la cuenta del representante en [Usuarios](usuarios.md) y compartirle sus claves.
+5. **Registrar Equipo** — Guarda el club.
+
+---
+
+## Carga masiva desde Excel
+
+Pulsa **Carga Masiva** para importar varios clubes en una sola operación:
+
+![Ventana Carga Masiva de Equipos](assets/ligametepec/equipos/04-carga-masiva-modal.png)
+
+1. **Descargar Formato Base** — Obtiene la plantilla `.xlsx` con las columnas requeridas (`Nombre de Equipo`, `Representante`, `Teléfono`).
+2. **Seleccionar Archivo Excel** — Arrastra o carga el archivo completado. El sistema valida nombres duplicados y formato telefónico antes de importar.
+
+---
+
+## Gestión de plantilla
+
+Selecciona la tarjeta de un equipo activo para abrir su plantilla. Desde ahí consultas el cupo disponible, filtras con el buscador por nombre y revisas tres grupos:
+
+* **Activos** — Habilitados para participar en partidos.
+* **Pendientes de verificación** — En espera de aprobación del administrador.
+* **Inactivos** — Dados de baja temporalmente.
+
+Para volver al directorio, usa **← Volver a Equipos** (esquina superior izquierda).
+
+### Alta de jugadores en la plantilla
+
+* **Agregar Jugador:** formulario individual para jugador nacional (con foto o documento INE) o extranjero, incluyendo nombre, apellidos, fecha de nacimiento, CURP y dorsal.
+* **Carga Masiva:** importación de varios jugadores mediante plantilla Excel.
 
 {% hint style="info" %}
-**Límite de jugadores por equipo:** Cada liga establece un cupo máximo de jugadores activos por equipo. Si el equipo ya alcanzó ese cupo, el sistema te avisará que debes dar de baja o inactivar a un jugador antes de agregar uno nuevo.
+Cada liga define un cupo máximo de jugadores activos por equipo. Al alcanzar el límite, debes inactivar o dar de baja a un jugador antes de registrar uno nuevo.
 {% endhint %}
 
 ---
 
-## Descargar credenciales oficiales en PDF
+## Credenciales oficiales en PDF
 
-LeagueOS genera automáticamente los carnets o credenciales de juego con fotografía, nombre, folio y escudo del equipo listos para imprimir o compartir:
+Desde la plantilla del equipo, pulsa **Credenciales** (esquina superior derecha) y elige una opción:
 
-### Opción 1: Descargar las credenciales de todo el equipo
-1. Entra a la plantilla del equipo.
-2. En la parte superior derecha, haz clic en el botón **Credenciales** (ícono de impresora 🖨️).
-3. En el menú que se despliega, selecciona **"Todos los activos"**.
-4. Se generará un documento PDF de alta calidad con las credenciales de todos los jugadores activos.
-
-### Opción 2: Descargar solo de ciertos jugadores
-1. Haz clic en el botón **Credenciales**.
-2. Selecciona **"Seleccionar jugadores"**.
-3. La pantalla entrará en modo de selección: haz clic en las tarjetas de los jugadores que necesitas imprimir.
-4. Haz clic en el botón de confirmación para descargar el PDF únicamente con los seleccionados.
+* **Todos los activos:** genera el PDF con las credenciales de toda la plantilla activa.
+* **Seleccionar jugadores:** activa el modo de selección para marcar únicamente los carnets que deseas descargar y confirmar la exportación.
 
 {% hint style="warning" %}
-**Recomendación:** Procura que cada jugador tenga su foto de perfil cargada para que su credencial aparezca con su carnet completo.
+Verifica que cada jugador tenga fotografía cargada antes de emitir sus credenciales.
 {% endhint %}
 

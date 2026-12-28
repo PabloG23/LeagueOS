@@ -1,38 +1,35 @@
 # Catálogo de Campos de Fútbol
 
-Administra las canchas, complejos y sedes deportivas donde se juegan los partidos de tu liga.
+Administra las sedes y canchas disponibles para los partidos de la liga.
 
-**Ruta en el sistema:** Panel de Control → menú lateral → **Campos**
-
----
-
-## Catálogo de Campos y Sedes
-
-En esta pantalla mantienes el directorio de todas las canchas disponibles para tu competición. Cuando vayas a programar jornadas o definir los partidos, estas canchas aparecerán en las listas desplegables.
-
-### Beneficios del catálogo
-* **Asignación rápida:** Al programar un partido solo eliges la cancha de una lista, sin tener que escribir su nombre cada vez.
-* **Ubicación GPS para los equipos:** Puedes vincular el enlace de Google Maps de cada sede para que árbitros, jugadores y aficionados lleguen fácilmente usando el GPS de su celular.
+**Ruta:** Panel de Control → menú lateral → **Campos**
 
 ---
 
-## Registrar una nueva cancha
+## Vista general
 
-1. En la esquina superior derecha, haz clic en el botón azul **Nueva Cancha**.
-2. Se abrirá la ventana **"Registrar Cancha"**:
-   * **Nombre de la Cancha / Sede** *(obligatorio)*: Ejemplo: *Campo 1 - Unidad Deportiva*, *Cancha Sintética Norte*, *Estadio Municipal*.
-   * **Ubicación en Google Maps (URL opcional)**: Pega el enlace de Google Maps de la ubicación. Al incluirlo, en la tarjeta de la cancha aparecerá el botón **Ver en Maps** para abrir la ruta directamente.
-3. Haz clic en **Guardar Cancha**.
+Las sedes registradas aquí alimentan el selector **Cancha / Ubicación** al programar encuentros en [Resultados](resultados.md).
+
+![Catálogo de Campos de Fútbol](assets/ligametepec/campos/01-catalogo-campos.png)
+
+1. **+ Nueva Cancha** — Abre el formulario de registro.
+2. **Buscador** — Filtra sedes por nombre.
+3. **Editar** — Modifica el nombre o el enlace de ubicación.
+4. **Eliminar** — Da de baja la cancha previa confirmación.
 
 ---
 
-## Buscar, editar o eliminar canchas
+## Registrar una cancha
 
-* **Buscar:** Usa el campo de búsqueda superior para filtrar canchas por nombre.
-* **Editar:** Haz clic en el ícono de lápiz en la tarjeta de la cancha para corregir el nombre o actualizar el enlace de mapa.
-* **Eliminar:** Haz clic en el ícono de papelera. El sistema te pedirá confirmación antes de borrar la cancha.
+Pulsa **+ Nueva Cancha** y completa el formulario **Nueva Cancha**:
+
+![Ventana Nueva Cancha](assets/ligametepec/campos/02-nueva-cancha-modal.png)
+
+* **Nombre del Campo / Cancha** *(obligatorio)* — Ejemplo: `Campo 1 - Unidad Deportiva`.
+* **URL de Ubicación (Google Maps / Waze)** *(opcional)* — Enlace compartido para que equipos y árbitros abran la ruta directamente.
+* Pulsa **Registrar Cancha** para guardar.
 
 {% hint style="warning" %}
-**Importante:** Si eliminas una cancha que ya tiene partidos programados, esos encuentros quedarán temporalmente sin sede asignada hasta que los reasignes a otro campo.
+**Atención:** Si eliminas una cancha con partidos programados, esos encuentros quedarán sin sede hasta que los reasignes en [Resultados](resultados.md).
 {% endhint %}
 
