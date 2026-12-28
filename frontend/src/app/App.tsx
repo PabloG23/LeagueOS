@@ -3,6 +3,8 @@ import { LeagueDashboard } from '@/features/league-dashboard/ui/LeagueDashboard'
 import { RosterDashboard } from '@/features/team-management/ui/RosterDashboard';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { LeagueOSLandingPage } from '@/features/landing/ui/LeagueOSLandingPage';
+import { LeagueOSLandingLabPage } from '@/features/landing/ui/LeagueOSLandingLabPage';
+import { LeagueOSPresentationPage } from '@/features/landing/ui/LeagueOSPresentationPage';
 import './App.css';
 
 import { AdminDashboardLayout } from '@/features/admin/ui/AdminDashboardLayout';
@@ -37,6 +39,8 @@ function App() {
             <TenantSettingsProvider>
                 <Routes>
                     <Route path="/landing" element={<LeagueOSLandingPage />} />
+                    <Route path="/landing-lab" element={<LeagueOSLandingLabPage />} />
+                    <Route path="/presentacion" element={<LeagueOSPresentationPage />} />
 
                     {/* Dynamic League Public Dashboard */}
                     <Route path="/" element={<RootRoute />} />
