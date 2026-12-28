@@ -1,60 +1,87 @@
 # Representante de Equipo
 
-Guía de uso para delegados y representantes de equipo en LeagueOS.
+Guía para delegados y representantes encargados de administrar la plantilla de su equipo en LeagueOS.
 
 ---
 
-## Cómo acceder a tu cuenta
+## Iniciar sesión
 
-El administrador de la liga registrará tu equipo y tu número telefónico, tras lo cual te compartirá por WhatsApp o correo:
-* El enlace directo de la liga (ej. `https://leagueos.com/tuliga`)
-* Tu nombre de usuario
-* Tu contraseña de acceso
+El administrador de la liga registra tu equipo y te envía por WhatsApp el enlace de acceso, tu usuario y tu contraseña.
 
-Ingresa a la dirección proporcionada, introduce tus credenciales y haz clic en **Iniciar sesión**.
+1. Abre el enlace de la liga en tu navegador.
+2. Ingresa tu **Usuario** y **Contraseña**.
+3. Pulsa **Ingresar a la Plataforma**.
+
+![Inicio de sesión del representante](assets/ligametepec/representante/01-login-rep.png)
 
 ---
 
-## Tu vista principal: Mi Plantilla
+## Mi Plantilla
 
-Al entrar al sistema, accederás directamente a la pantalla **Mi Plantilla** correspondiente a tu club.
+Al ingresar llegas directamente a **Mi Plantilla**, donde ves el escudo de tu club, los totales de **Activos**, **Inactivos** y el **Límite** máximo permitido por la liga.
 
-En la parte superior verás el escudo de tu equipo, su nombre y el resumen de futbolistas:
-* **Jugadores Activos:** Deportistas dados de alta y listos para jugar.
-* **Límite de la Liga:** Cupo máximo permitido de jugadores activos por equipo.
-* **Inactivos:** Jugadores en reserva o dados de baja temporal.
+![Panel Mi Plantilla](assets/ligametepec/representante/02-mi-plantilla.png)
+
+1. **+ Agregar Jugador** — Abre el alta individual de un futbolista.
+2. **Carga Masiva** — Importa varios jugadores desde un archivo Excel (`.xlsx`).
+3. **Buscador** — Filtra tu plantilla por nombre.
+4. **Cerrar Sesión** — Sale de tu cuenta de forma segura.
+
+{% hint style="info" %}
+De inicio puedes registrar hasta **20 jugadores** en tu plantilla. Una vez alcanzado ese límite, deberás solicitar las altas adicionales al administrador de la liga.
+{% endhint %}
 
 {% hint style="warning" %}
-**Aviso importante:** Si al iniciar sesión ves el recuadro amarillo que dice: *"Tu cuenta de usuario no tiene un equipo vinculado en la plataforma"*, contacta al administrador de la liga para que complete la vinculación de tu usuario a tu club.
+Si aparece el aviso *"Tu cuenta de usuario no tiene un equipo vinculado en la plataforma"*, solicita al administrador de la liga que vincule tu usuario a tu club.
 {% endhint %}
 
 ---
 
-## Cómo agregar un jugador a tu equipo
+## Registrar un jugador individual
 
-1. En la esquina superior derecha de **Mi Plantilla**, haz clic en el botón azul **Agregar Jugador** (o usa **Carga Masiva** para subir una lista).
-2. Se abrirá el asistente de registro:
-   * **Tipo de Jugador:** Elige entre *Jugador Mexicano* (puedes subir la fotografía de su identificación oficial INE) o *Jugador Extranjero* (subida de fotografía de perfil).
-   * **Datos personales:** Escribe el nombre, apellidos, fecha de nacimiento y CURP.
-   * **Número de camiseta:** Asigna el número de dorsal que usará en el torneo.
-3. Haz clic en **Guardar Jugador**.
-4. El futbolista aparecerá inicialmente en la lista **Pendientes de verificación** hasta que la liga valide su documentación y lo habilite como **Activo**.
+Pulsa **+ Agregar Jugador** para abrir el asistente **Registrar Jugador**:
 
----
+![Selector de tipo de registro](assets/ligametepec/representante/03-agregar-jugador-modal.png)
 
-## Consultar el expediente de un jugador
+* **Jugador Mexicano (con INE):** sube una foto legible de su credencial INE; la IA extrae los datos y el rostro automáticamente para que solo confirmes.
+* **Jugador Extranjero:** sube una foto del rostro y captura sus datos manualmente.
 
-Haz clic sobre la tarjeta de cualquier futbolista de tu lista para abrir su **Ficha de Perfil**, donde podrás ver su fotografía, edad, CURP y estadísticas individuales (partidos jugados, goles y tarjetas).
+Después asigna su dorsal y guarda el registro. El futbolista quedará en **Pendientes de Verificación** hasta completar su validación y pasar a **Jugadores Activos**.
 
 ---
 
-## Descargar credenciales
+## Carga masiva desde Excel
 
-Si la liga tiene habilitada la descarga de credenciales para representantes, encontrarás el botón **Credenciales** (ícono de impresora 🖨️) en la parte superior derecha para generar el carnet oficial en PDF de tus jugadores activos.
+Pulsa **Carga Masiva** para importar una lista completa mediante Excel:
+
+![Modal Carga Masiva de Jugadores](assets/ligametepec/representante/04-carga-masiva-jugadores.png)
+
+1. **Descargar Formato Base** — Obtiene la plantilla `.xlsx` con las columnas requeridas.
+2. Completa los datos y selecciona o arrastra el archivo en el área de carga.
+
+{% hint style="info" %}
+Los jugadores importados por Excel aparecen con estado **Pendiente de Verificar** dentro de la sección **Pendientes de Verificación**. Para habilitarlos, completa el siguiente paso.
+{% endhint %}
 
 ---
 
-## Salir del sistema
+{% hint style="warning" %}
+Los jugadores en **Pendientes de Verificación** **no están activos** en el sistema y **no aparecerán en la cédula** del partido hasta que se suba su fotografía.
+{% endhint %}
 
-Para cerrar tu sesión de forma segura, utiliza el botón **Cerrar Sesión** ubicado en el menú lateral o en la barra superior.
+## Verificar jugadores pendientes
+
+Haz clic sobre cualquier tarjeta en **Pendientes de Verificación** para abrir la ventana **Verificar**:
+
+![Ventana Verificar jugador pendiente](assets/ligametepec/representante/05-verificar-jugador-pendiente.png)
+
+* Elige **Jugador Mexicano (con INE)** o **Jugador Extranjero** y sube la imagen correspondiente para completar su alta.
+* Si el futbolista ya no formará parte del equipo, usa el botón **Descartar** (parte superior derecha del modal).
+
+---
+
+## Ficha del jugador y credenciales
+
+* En **Jugadores Activos**, haz clic sobre cualquier tarjeta para consultar su fotografía, edad, CURP y estadísticas (partidos jugados, goles y tarjetas).
+* Si la liga habilita la descarga para representantes, verás el botón **Credenciales** en la parte superior derecha para generar el PDF de tus jugadores activos.
 
