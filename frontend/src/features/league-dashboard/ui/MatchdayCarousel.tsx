@@ -110,7 +110,22 @@ export const MatchdayCarousel = ({ activeSeasons, upcomingMatches, onViewAll }: 
     const matchAnimationDuration = Math.max(20, Math.round(matchHalfTrackWidth / 48));
 
     return (
-        <section className={`w-full border-b border-white/10 transition-colors duration-500 py-8 ${settings.matchTickerBackgroundClass}`}>
+        <section className={cn(
+            `relative w-full border-b transition-colors duration-500 py-8 ${settings.matchTickerBackgroundClass}`,
+            isMetepec ? "border-[#C9A54A]/30" : "border-white/10"
+        )}>
+            {isMetepec && (
+                <>
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#C9A54A] to-transparent opacity-80"
+                    />
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-[#C9A54A]/70 to-transparent"
+                    />
+                </>
+            )}
             {/* Header & Tabs centered */}
             <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
                 {/* Tabs Nav */}

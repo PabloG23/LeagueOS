@@ -174,7 +174,7 @@ export const TopScorersWidget = ({ scorers: rawScorers = [], loading = false }: 
             className={cn(
                 "rounded-2xl border shadow-xl overflow-hidden flex flex-col transition-all duration-300 w-full shrink-0",
                 isMetepec
-                    ? "border-[#93C572]/30 bg-[#0B100D] text-white shadow-black/60"
+                    ? "border-[#C9A54A]/35 bg-[#0B100D] text-white shadow-black/60"
                     : isFut
                         ? "border-blue-900/40 bg-[#0D1A3C] text-white shadow-blue-950/50"
                         : "border-slate-200 bg-white text-slate-900 shadow-slate-200/40"
@@ -186,7 +186,7 @@ export const TopScorersWidget = ({ scorers: rawScorers = [], loading = false }: 
             <div className={cn(
                 "flex items-center justify-between px-4 py-3.5 border-b",
                 isMetepec
-                    ? "bg-[#070B09]/95 border-[#93C572]/20"
+                    ? "bg-[#070B09]/95 border-[#C9A54A]/25"
                     : isFut ? "bg-[#091030]/95 border-red-900/30" : "bg-slate-50/80 border-slate-100"
             )}>
                 <h3 className={cn(
@@ -195,7 +195,7 @@ export const TopScorersWidget = ({ scorers: rawScorers = [], loading = false }: 
                 )}>
                     <Trophy className={cn(
                         "w-5 h-5",
-                        isMetepec ? "text-[#93C572]" : isFut ? "text-amber-400" : "text-amber-500"
+                        isMetepec ? "text-[#C9A54A]" : isFut ? "text-amber-400" : "text-amber-500"
                     )} />
                     Goleo Individual
                 </h3>
@@ -224,7 +224,7 @@ export const TopScorersWidget = ({ scorers: rawScorers = [], loading = false }: 
                         <div className={cn(
                             "w-12 h-12 rounded-full flex items-center justify-center mb-3",
                             isMetepec
-                                ? "bg-[#14231A]/60 text-[#93C572] border border-[#93C572]/30"
+                                ? "bg-[#C9A54A]/10 text-[#C9A54A] border border-[#C9A54A]/35"
                                 : isFut ? "bg-blue-950/50 text-blue-400 border border-blue-800/30" : "bg-slate-100 text-slate-400"
                         )}>
                             <Trophy className="w-6 h-6 opacity-60" />

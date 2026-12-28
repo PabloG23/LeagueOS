@@ -186,7 +186,7 @@ export const StandingsTable = ({ data, seasons }: StandingsTableProps) => {
                             "w-7 h-7 flex items-center justify-center rounded-lg font-black text-sm",
                             info.getValue<number>() === 1
                                 ? isMetepec
-                                    ? "bg-[#93C572] text-[#0E1210] shadow-sm font-black"
+                                    ? "bg-[#C9A54A] text-[#0E1210] shadow-sm shadow-[#C9A54A]/30 font-black"
                                     : isNuestroDeporte ? "bg-red-600 text-white shadow-md shadow-red-500/30" : "bg-amber-100 text-amber-900 border border-amber-300"
                                 : isMetepec && (phaseFilter === 'PERMANENCIA' || !hasPhaseGroups) && filteredData.length >= 4 && info.getValue<number>() > filteredData.length - 3
                                     ? "bg-rose-100 text-rose-800 border border-rose-300 font-bold"
@@ -322,7 +322,7 @@ export const StandingsTable = ({ data, seasons }: StandingsTableProps) => {
                         "font-bold text-lg flex items-center gap-2 whitespace-nowrap",
                         isNuestroDeporte ? "text-white font-['Bebas_Neue'] tracking-wider text-xl" : "text-slate-800"
                     )}>
-                        <Trophy className={cn("w-5 h-5 drop-shadow-sm", isMetepec ? "text-[#93C572]" : (isNuestroDeporte ? "text-red-400" : "text-amber-500"))} fill="currentColor" />
+                        <Trophy className={cn("w-5 h-5 drop-shadow-sm", isMetepec ? "text-[#C9A54A]" : (isNuestroDeporte ? "text-red-400" : "text-amber-500"))} fill="currentColor" />
                         {isCopa ? "Cuadro de Eliminación Directa" : "Tabla General"}
                     </h3>
 
@@ -466,7 +466,7 @@ export const StandingsTable = ({ data, seasons }: StandingsTableProps) => {
                                                     : isMetepec
                                                         ? cn(
                                                             "border-slate-100 hover:bg-[#93C572]/5",
-                                                            i === 0 && "bg-[#93C572]/10",
+                                                            i === 0 && "bg-[#93C572]/10 border-l-4 border-l-[#C9A54A]",
                                                             (phaseFilter === 'PERMANENCIA' || !hasPhaseGroups) && filteredData.length >= 4 && i >= filteredData.length - 3 && "bg-rose-50/50"
                                                         )
                                                         : cn(
