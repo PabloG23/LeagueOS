@@ -64,6 +64,7 @@ export interface TenantSettings {
     allowMultipleTeamsPerPlayer?: boolean;
     allowQuickScore?: boolean;
     enableTournamentTypeSelection?: boolean;
+    enableLeagueBlacklist?: boolean;
     refereeSheetSanctionsCatalog?: RefereeSheetSanctionsCatalog;
 }
 
@@ -99,6 +100,7 @@ const DEFAULT_SETTINGS: TenantSettings = {
     enableAccumulatedYellowSuspensions: false,
     allowQuickScore: true,
     enableTournamentTypeSelection: false,
+    enableLeagueBlacklist: false,
     tiebreakerOrder: 'PTS_GD_GF_NAME',
 };
 
@@ -288,6 +290,7 @@ export const TenantSettingsProvider = ({ children }: { children: React.ReactNode
                     rejectExpiredIne: (responseData as any)?.rejectExpiredIne ?? matchedTenant?.settings?.rejectExpiredIne ?? DEFAULT_SETTINGS.rejectExpiredIne,
                     enableAccumulatedYellowSuspensions: (responseData as any)?.enableAccumulatedYellowSuspensions ?? matchedTenant?.settings?.enableAccumulatedYellowSuspensions ?? DEFAULT_SETTINGS.enableAccumulatedYellowSuspensions,
                     enableTournamentTypeSelection: (responseData as any)?.enableTournamentTypeSelection ?? matchedTenant?.settings?.enableTournamentTypeSelection ?? DEFAULT_SETTINGS.enableTournamentTypeSelection,
+                    enableLeagueBlacklist: (responseData as any)?.enableLeagueBlacklist ?? matchedTenant?.settings?.enableLeagueBlacklist ?? DEFAULT_SETTINGS.enableLeagueBlacklist,
                     tiebreakerOrder: (responseData as any)?.tiebreakerOrder ?? matchedTenant?.settings?.tiebreakerOrder ?? DEFAULT_SETTINGS.tiebreakerOrder,
                     refereeSheetSanctionsCatalog: (responseData as any)?.refereeSheetSanctionsCatalog ?? matchedTenant?.settings?.refereeSheetSanctionsCatalog,
                     tenantId // <--- CRUCIAL: explicitly set tenantId

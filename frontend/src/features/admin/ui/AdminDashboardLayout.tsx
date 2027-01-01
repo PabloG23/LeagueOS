@@ -1,5 +1,5 @@
 import { ReactNode, useState } from 'react';
-import { Users, LayoutDashboard, Database, Repeat, LogOut, Menu, MapPin, UserCheck, X, ShieldAlert } from 'lucide-react';
+import { Users, LayoutDashboard, Database, Repeat, LogOut, Menu, MapPin, UserCheck, X, ShieldAlert, Ban } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { useTenantSettings } from '@/features/tenant/context/TenantSettingsContext';
@@ -30,6 +30,7 @@ export const AdminDashboardLayout = ({ children }: LayoutProps) => {
         { path: `/${leagueSlug}/admin/fields`, icon: MapPin, label: 'Campos' },
         { path: `/${leagueSlug}/admin/users`, icon: Users, label: 'Usuarios' },
         { path: `/${leagueSlug}/admin/transfers`, icon: Repeat, label: 'Transferencias', hidden: !settings.allowTransfers },
+        { path: `/${leagueSlug}/admin/blacklist`, icon: Ban, label: 'Lista Negra', hidden: !settings.enableLeagueBlacklist },
     ].filter(item => !item.hidden);
 
     // Guard: la sesión guardada pertenece a otro tenant distinto al de la URL

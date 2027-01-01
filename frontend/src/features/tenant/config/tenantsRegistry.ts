@@ -49,6 +49,7 @@ export const TENANT_REGISTRY: Record<string, TenantDefinition> = {
             allowAdminExceedRosterLimit: false,
             rejectExpiredIne: false,
             enableAccumulatedYellowSuspensions: false,
+            enableLeagueBlacklist: false,
             allowQuickScore: true,
             enableTournamentTypeSelection: false,
             boardMembers: [
@@ -91,6 +92,7 @@ export const TENANT_REGISTRY: Record<string, TenantDefinition> = {
             allowAdminExceedRosterLimit: false,
             rejectExpiredIne: false,
             enableAccumulatedYellowSuspensions: false,
+            enableLeagueBlacklist: false,
             allowQuickScore: true,
             enableTournamentTypeSelection: false,
             boardMembers: [
@@ -137,6 +139,7 @@ export const TENANT_REGISTRY: Record<string, TenantDefinition> = {
             allowAdminExceedRosterLimit: true,
             rejectExpiredIne: true,
             enableAccumulatedYellowSuspensions: true,
+            enableLeagueBlacklist: true,
             allowQuickScore: false,
             enableTournamentTypeSelection: true,
             refereeSheetSanctionsCatalog: {

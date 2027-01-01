@@ -525,6 +525,62 @@ export const leagueApi = {
         api.post<{ tempPassword: string }>(`/users/${userId}/reset-password`, null, { headers: { 'X-Tenant-ID': tenantId } }),
     deleteUser: (tenantId: string, userId: string) =>
         api.delete(`/users/${userId}`, { headers: { 'X-Tenant-ID': tenantId } }),
+
+    // League Blacklist (Admin only, feature-flagged)
+    getBlacklist: (tenantId: string, status: string = 'ALL', query?: string) => {
+        const params = new URLSearchParams({ status });
+        if (query && query.trim()) params.set('q', query.trim());
+        return api.get<PlayerLeagueBanDTO[]>(`/admin/blacklist?${params.toString()}`, {
+            headers: { 'X-Tenant-ID': tenantId },
+        });
+    },
+    createLeagueBan: (tenantId: string, data: PlayerLeagueBanRequest) =>
+        api.post<PlayerLeagueBanDTO>('/admin/blacklist', data, { headers: { 'X-Tenant-ID': tenantId } }),
+    updateLeagueBan: (tenantId: string, id: string, data: PlayerLeagueBanRequest) =>
+        api.put<PlayerLeagueBanDTO>(`/admin/blacklist/${id}`, data, { headers: { 'X-Tenant-ID': tenantId } }),
+    liftLeagueBan: (tenantId: string, id: string, liftedReason?: string) =>
+        api.patch<PlayerLeagueBanDTO>(`/admin/blacklist/${id}/lift`, { liftedReason }, { headers: { 'X-Tenant-ID': tenantId } }),
+    deleteLeagueBan: (tenantId: string, id: string) =>
+        api.delete(`/admin/blacklist/${id}`, { headers: { 'X-Tenant-ID': tenantId } }),
 };
+
+export type BanType = 'TEMPORARY' | 'PERMANENT' | 'INDEFINITE';
+export type BanStatus = 'ACTIVE' | 'LIFTED';
+
+export interface PlayerLeagueBanDTO {
+    id: string;
+    playerId?: string | null;
+    personId?: string | null;
+    fullName: string;
+    teamNameSnapshot?: string | null;
+    curp?: string | null;
+    sourceMatchday?: string | null;
+    banType: BanType;
+    durationYears?: number | null;
+    startsAt: string;
+    endsAt?: string | null;
+    reason?: string | null;
+    status: BanStatus;
+    currentlyEnforced: boolean;
+    expired: boolean;
+    liftedAt?: string | null;
+    liftedReason?: string | null;
+    createdAt: string;
+    updatedAt?: string | null;
+}
+
+export interface PlayerLeagueBanRequest {
+    playerId?: string | null;
+    personId?: string | null;
+    fullName: string;
+    teamNameSnapshot?: string | null;
+    curp?: string | null;
+    sourceMatchday?: string | null;
+    banType: BanType;
+    durationYears?: number | null;
+    startsAt: string;
+    endsAt?: string | null;
+    reason?: string | null;
+}
 
 export default api;

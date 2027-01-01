@@ -12,6 +12,7 @@ import { TeamsView } from '@/features/admin/ui/TeamsView';
 import { PlayersDirectoryView } from '@/features/admin/ui/PlayersDirectoryView';
 import { MatchResultsView } from '@/features/admin/ui/MatchResultsView';
 import { PlayerTransferView } from '@/features/admin/ui/PlayerTransferView';
+import { BlacklistView } from '@/features/admin/ui/BlacklistView';
 import { SeasonsView } from '@/features/admin/ui/SeasonsView';
 import { FieldsManagementView } from '@/features/fields/ui/FieldsManagementView';
 import { RefereesView } from '@/features/referees/ui/RefereesView';
@@ -100,6 +101,13 @@ function App() {
                         <ProtectedRoute allowedRoles={['ROLE_LEAGUE_ADMIN']}>
                             <AdminDashboardLayout>
                                 <PlayerTransferView />
+                            </AdminDashboardLayout>
+                        </ProtectedRoute>
+                    } />
+                    <Route path="/:leagueSlug/admin/blacklist" element={
+                        <ProtectedRoute allowedRoles={['ROLE_LEAGUE_ADMIN']}>
+                            <AdminDashboardLayout>
+                                <BlacklistView />
                             </AdminDashboardLayout>
                         </ProtectedRoute>
                     } />

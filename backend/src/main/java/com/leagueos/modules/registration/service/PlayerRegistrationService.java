@@ -47,6 +47,7 @@ public class PlayerRegistrationService {
     private final com.leagueos.modules.competition.persistence.MatchEventRepository matchEventRepository;
     private final com.leagueos.modules.media.service.StorageService storageService;
     private final com.leagueos.modules.registration.persistence.PlayerTournamentSuspensionRepository playerTournamentSuspensionRepository;
+    private final PlayerLeagueBanService playerLeagueBanService;
 
     @Transactional
     public void activatePlayer(UUID playerId, UUID expectedTeamId, Integer newJerseyNumber) {
@@ -186,6 +187,11 @@ public class PlayerRegistrationService {
             request.setCurp(curpUpper);
         } else if (!isForeign && settings.isRequireCurp()) {
             throw new BusinessRuleException("El CURP es obligatorio para registrar jugadores en esta liga.");
+        }
+
+        // Step 1b: League blacklist hard rejection (cross-team, cross-season)
+        if (playerLeagueBanService != null && settings.isEnableLeagueBlacklist()) {
+            playerLeagueBanService.assertNotBanned(tenantId, null, null, request.getCurp(), firstName, lastName);
         }
 
         if (teamId != null) {
@@ -339,9 +345,13 @@ public class PlayerRegistrationService {
             }
         }
 
-        // Sets for O(1) duplicate checks instead of repeating Stream.concat
+        // Sets for O(1) duplicate and blacklist checks instead of per-row DB round-trips
         Set<String> knownNames = extractNamesSet(existingRosters);
         Set<Integer> activeJerseys = extractActiveJerseySet(existingRosters);
+        PlayerLeagueBanService.ActiveBanIndex activeBanIndex =
+                (playerLeagueBanService != null && settings.isEnableLeagueBlacklist())
+                        ? playerLeagueBanService.loadActiveBanIndex(tenantId)
+                        : PlayerLeagueBanService.ActiveBanIndex.EMPTY;
 
         List<SeasonRoster> pendingRosters = new ArrayList<>(validRequests.size());
         List<PlayerResponse> responses = new ArrayList<>(validRequests.size());
@@ -353,6 +363,10 @@ public class PlayerRegistrationService {
 
             if (!knownNames.add(nameKey)) {
                 throw new BusinessRuleException("El jugador '" + firstName + " " + lastName + "' ya existe en el equipo.");
+            }
+
+            if (playerLeagueBanService != null && !activeBanIndex.isEmpty()) {
+                playerLeagueBanService.assertNotBannedWithIndex(activeBanIndex, request.getCurp(), firstName, lastName);
             }
 
             boolean isForeign = Boolean.TRUE.equals(request.getIsForeign());

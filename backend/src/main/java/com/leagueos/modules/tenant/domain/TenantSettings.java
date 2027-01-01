@@ -63,4 +63,7 @@ public class TenantSettings extends BaseEntity {
 
     @Column(name = "max_accumulated_suspension_matchdays")
     private int maxAccumulatedSuspensionMatchdays = 12;
+
+    @Column(name = "enable_league_blacklist", nullable = false)
+    private boolean enableLeagueBlacklist = false;
 }
